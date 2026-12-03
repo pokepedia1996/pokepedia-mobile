@@ -158,7 +158,7 @@ class _Hero extends StatelessWidget {
               ),
               const SizedBox(height: 8),
               Text(
-                '3 menit untuk mulai berjualan di Pokepedia',
+                '3 menit untuk mulai berjualan di Toplo',
                 textAlign: TextAlign.center,
                 style: setupText(16, palette.muted),
               ),

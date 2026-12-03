@@ -68,4 +68,4 @@ String portfolioCsv(List<PortfolioExportRow> rows) {
 
 /// `pokepedia-portofolio-2026-10-21.csv`.
 String portfolioExportFileName({DateTime? now}) =>
-    'pokepedia-portofolio-${csvDay(now ?? DateTime.now())}.csv';
+    'toplo-portofolio-${csvDay(now ?? DateTime.now())}.csv';

@@ -130,11 +130,11 @@ void main() {
       activityExportFileName(
         DateTimeRange(start: DateTime(2026, 9, 1), end: DateTime(2026, 9, 30)),
       ),
-      'pokepedia-aktivitas-2026-09-01_2026-09-30.csv',
+      'toplo-aktivitas-2026-09-01_2026-09-30.csv',
     );
     expect(
       activityExportFileName(null, now: DateTime(2026, 10, 21)),
-      'pokepedia-aktivitas-semua-2026-10-21.csv',
+      'toplo-aktivitas-semua-2026-10-21.csv',
     );
   });
 }

@@ -77,7 +77,7 @@ class BidListingPage extends ConsumerWidget {
                       title: 'Masuk untuk melihat bid ini',
                       description:
                           'Detail permintaan kartu hanya bisa dibuka setelah '
-                          'kamu masuk ke akun pokepedia.',
+                          'kamu masuk ke akun Toplo.',
                       action: ElevatedButton(
                         onPressed: () => context.push(Routes.login),
                         child: const Text('Masuk'),

@@ -345,11 +345,7 @@ class _IntroPageState extends ConsumerState<IntroPage>
               ),
             ),
           ),
-          Image.asset(
-            'assets/images/horizontal-logo-light.webp',
-            width: 128,
-            height: 28,
-          ),
+          Image.asset('assets/images/toplo-logo.webp', width: 128, height: 28),
           const Spacer(),
           AnimatedOpacity(
             duration: const Duration(milliseconds: 250),
@@ -803,7 +799,7 @@ class _IntroPageState extends ConsumerState<IntroPage>
                       style: linkStyle,
                       recognizer: _privacyTap,
                     ),
-                    const TextSpan(text: ' Pokepedia.'),
+                    const TextSpan(text: ' Toplo.'),
                   ],
                 ),
                 textAlign: TextAlign.center,
@@ -818,9 +814,8 @@ class _IntroPageState extends ConsumerState<IntroPage>
 
 /// Images the intro's drawings and chrome draw, decoded up front.
 const _precache = [
-  'assets/images/horizontal-logo-light.webp',
+  'assets/images/toplo-logo.webp',
   coretanTileCream,
-  'assets/images/referral/logo-coretan.webp',
   'assets/images/referral/kartu-polos/kartu-polos-bulbasaur.webp',
   'assets/images/referral/kartu-polos/kartu-polos-charmander.webp',
   'assets/images/referral/kartu-polos/kartu-polos-dragonite.webp',

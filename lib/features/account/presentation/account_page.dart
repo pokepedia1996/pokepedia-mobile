@@ -262,7 +262,7 @@ class AccountPage extends ConsumerWidget {
           style: AppTypography.h3(context.appColors.onSurface),
         ),
         content: Text(
-          'Kamu yakin ingin keluar dari pokepedia.id?',
+          'Kamu yakin ingin keluar dari Toplo?',
           style: AppTypography.bodySm(context.mutedForeground),
         ),
         actions: [

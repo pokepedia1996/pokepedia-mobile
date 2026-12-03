@@ -25,8 +25,8 @@ class SellerHeader extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final logoAsset = Theme.of(context).brightness == Brightness.dark
-        ? 'assets/images/horizontal-logo-dark.webp'
-        : 'assets/images/horizontal-logo-light.webp';
+        ? 'assets/images/toplo-logo-krem.webp'
+        : 'assets/images/toplo-logo.webp';
 
     return Column(
       mainAxisSize: MainAxisSize.min,

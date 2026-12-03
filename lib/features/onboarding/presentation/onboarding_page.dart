@@ -749,7 +749,7 @@ class _OnboardingPageState extends ConsumerState<OnboardingPage>
                     'langkah 1 dari 2',
                     'Pilih',
                     'username kamu.',
-                    'Ini nama profilmu di pokepedia. Nama toko bisa beda, '
+                    'Ini nama profilmu di Toplo. Nama toko bisa beda, '
                         'atur nanti.',
                   ),
                 ),
@@ -848,8 +848,8 @@ class _OnboardingPageState extends ConsumerState<OnboardingPage>
                   _teks(
                     'langkah 2 dari 2',
                     'Mau ngapain',
-                    'di pokepedia?',
-                    'Pilih satu atau lebih. Ini bantu kami bikin Pokepedia '
+                    'di Toplo?',
+                    'Pilih satu atau lebih. Ini bantu kami bikin Toplo '
                         'makin pas buat kamu.',
                   ),
                 ),

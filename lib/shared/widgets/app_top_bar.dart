@@ -67,8 +67,8 @@ class AppTopBar extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final scrolled = ref.watch(topBarScrolledProvider);
     final logoAsset = Theme.of(context).brightness == Brightness.dark
-        ? 'assets/images/horizontal-logo-dark.webp'
-        : 'assets/images/horizontal-logo-light.webp';
+        ? 'assets/images/toplo-logo-krem.webp'
+        : 'assets/images/toplo-logo.webp';
 
     return DecoratedBox(
       // Opaque, like the web's `bg-background` on the mobile nav block: the

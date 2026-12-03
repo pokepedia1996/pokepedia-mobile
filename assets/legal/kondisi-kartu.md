@@ -1,6 +1,6 @@
-# Panduan Kondisi Kartu Pokepedia.id
+# Panduan Kondisi Kartu Toplo
 
-Standar penilaian kondisi kartu di Pokepedia.id mengacu langsung pada **TCGplayer Card Conditioning Standards** (dokumen resmi, Updated March 2025): [Card-Conditioning-Standards.pdf](https://mktg-assets.tcgplayer.com/web/seller/guides/Card-Conditioning-Standards.pdf). Ini standar yang dipakai Authentication Center TCGplayer — paling detail & terukur (pakai satuan mm/mm² dan poin) di industri TCG, jadi ekspektasi penjual & pembeli sama.
+Standar penilaian kondisi kartu di Toplo mengacu langsung pada **TCGplayer Card Conditioning Standards** (dokumen resmi, Updated March 2025): [Card-Conditioning-Standards.pdf](https://mktg-assets.tcgplayer.com/web/seller/guides/Card-Conditioning-Standards.pdf). Ini standar yang dipakai Authentication Center TCGplayer — paling detail & terukur (pakai satuan mm/mm² dan poin) di industri TCG, jadi ekspektasi penjual & pembeli sama.
 
 > **Wajib untuk penjual:** cantumkan kondisi kartu sesuai standar ini di setiap listing. Kondisi yang tak sesuai foto/deskripsi bisa berujung dispute/refund.
 
@@ -186,8 +186,8 @@ Angka dalam **mm / mm²** dan **% dari ukuran kartu** (88×63mm). Kartu oversize
 
 ## 6. Kebijakan Dispute
 
-Kalau kondisi kartu yang diterima pembeli tidak sesuai listing (lebih rendah dari deskripsi), pembeli bisa ajukan komplain lewat sistem dispute Pokepedia.id dengan bukti foto/video unboxing. Tim akan bandingkan dengan tabel standar di atas untuk menentukan keputusan.
+Kalau kondisi kartu yang diterima pembeli tidak sesuai listing (lebih rendah dari deskripsi), pembeli bisa ajukan komplain lewat sistem dispute Toplo dengan bukti foto/video unboxing. Tim akan bandingkan dengan tabel standar di atas untuk menentukan keputusan.
 
 ---
 
-*Standar ini diadaptasi dari [TCGplayer Card Conditioning Standards (PDF, Updated March 2025)](https://mktg-assets.tcgplayer.com/web/seller/guides/Card-Conditioning-Standards.pdf) untuk konteks Pokepedia.id.*
+*Standar ini diadaptasi dari [TCGplayer Card Conditioning Standards (PDF, Updated March 2025)](https://mktg-assets.tcgplayer.com/web/seller/guides/Card-Conditioning-Standards.pdf) untuk konteks Toplo.*

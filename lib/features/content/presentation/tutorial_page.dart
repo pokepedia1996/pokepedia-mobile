@@ -27,7 +27,7 @@ class TutorialPage extends StatelessWidget {
             Text('Tutorial', style: AppTypography.h1(colors.onSurface)),
             const SizedBox(height: 4),
             Text(
-              'Panduan lengkap untuk memulai dan menggunakan pokepedia.id.',
+              'Panduan lengkap untuk memulai dan menggunakan Toplo.',
               style: AppTypography.bodySm(context.mutedForeground),
             ),
             const SizedBox(height: 16),

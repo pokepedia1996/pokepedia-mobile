@@ -113,9 +113,7 @@ class NotificationPushNotifier extends Notifier<void> {
         unawaited(
           LocalPush.instance.show(
             id: notification.id,
-            title: notification.title.isEmpty
-                ? 'pokepedia.id'
-                : notification.title,
+            title: notification.title.isEmpty ? 'Toplo' : notification.title,
             body: notification.body,
             // Resolved now rather than on tap: the mapping belongs to this
             // build of the app, and the payload may outlive the row in the

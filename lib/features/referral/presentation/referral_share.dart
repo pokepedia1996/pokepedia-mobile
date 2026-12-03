@@ -27,7 +27,7 @@ import 'referral_style.dart';
 String _messageKey(ReferralDashboard d) => 'referral.share_message.${d.code}';
 
 String referralDefaultMessage(ReferralDashboard d) =>
-    'Halo! Aku pakai Pokepedia buat jual-beli kartu TCG. Daftar pakai kode '
+    'Halo! Aku pakai Toplo buat jual-beli kartu TCG. Daftar pakai kode '
     '${d.code} ya, kamu langsung dapat kupon gratis ongkir s/d '
     '${formatRupiah(d.couponMaxAmount)} buat belanja kartu pertama.\n${d.link}';
 
@@ -208,7 +208,7 @@ Future<void> shareReferralToInstagramStory(
     context,
     image: ReferralStoryImage(dashboard: dashboard, username: username),
     size: const Size(360, 640),
-    fileName: 'pokepedia-ajak-teman-story',
+    fileName: 'toplo-ajak-teman-story',
   );
   if (await SocialShare.instagramStory(file.path)) return;
   await _shareSheet(file, text, origin);
@@ -229,7 +229,7 @@ Future<void> shareReferralToWhatsApp(
     context,
     image: ReferralSquareImage(dashboard: dashboard, username: username),
     size: const Size(360, 360),
-    fileName: 'pokepedia-ajak-teman',
+    fileName: 'toplo-ajak-teman',
   );
   if (await SocialShare.whatsapp(file.path, text)) return;
   await _shareSheet(file, text, origin);
@@ -241,7 +241,7 @@ const _shareAssets = [
   '$referralImageDir/card-back.webp',
   '$referralImageDir/badge-app-store.webp',
   '$referralImageDir/badge-google-play.webp',
-  'assets/images/horizontal-logo-light.webp',
+  'assets/images/toplo-logo.webp',
 ];
 
 class ReferralCodeBox extends StatelessWidget {
@@ -429,7 +429,7 @@ class ReferralQuickShare extends StatelessWidget {
             context,
             image: ReferralSquareImage(dashboard: d, username: username),
             size: const Size(360, 360),
-            fileName: 'pokepedia-ajak-teman',
+            fileName: 'toplo-ajak-teman',
             text: text,
           );
         }),
@@ -798,10 +798,10 @@ class ReferralStoryImage extends StatelessWidget {
         padding: const EdgeInsets.fromLTRB(24, 28, 24, 24),
         child: Column(
           children: [
-            Image.asset('assets/images/horizontal-logo-light.webp', height: 28),
+            Image.asset('assets/images/toplo-logo.webp', height: 28),
             const SizedBox(height: 14),
             if (username.isNotEmpty)
-              _invitePill('@$username ngajak kamu ke Pokepedia'),
+              _invitePill('@$username ngajak kamu ke Toplo'),
             const SizedBox(height: 12),
             Text(
               'Gratis ongkir buat kartu pertamamu!',
@@ -842,7 +842,7 @@ class ReferralStoryImage extends StatelessWidget {
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Text(
-                    'Isi kode ini waktu daftar di Pokepedia',
+                    'Isi kode ini waktu daftar di Toplo',
                     style: GoogleFonts.urbanist(
                       fontSize: 13,
                       fontWeight: FontWeight.w700,
@@ -864,7 +864,7 @@ class ReferralStoryImage extends StatelessWidget {
                       style: handStyle(ReferralColors.red, size: 36),
                     ),
                   ),
-                  step(1, 'Download Pokepedia'),
+                  step(1, 'Download Toplo'),
                   step(2, 'Daftar, isi kode $code'),
                   step(3, 'Kupon aktif, langsung belanja'),
                 ],
@@ -913,10 +913,7 @@ class ReferralSquareImage extends StatelessWidget {
           children: [
             Row(
               children: [
-                Image.asset(
-                  'assets/images/horizontal-logo-light.webp',
-                  height: 22,
-                ),
+                Image.asset('assets/images/toplo-logo.webp', height: 22),
                 const Spacer(),
                 if (username.isNotEmpty) _invitePill('dari @$username'),
               ],

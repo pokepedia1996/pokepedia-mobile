@@ -1,8 +1,8 @@
-# KEBIJAKAN PRIVASI POKEPEDIA.ID
+# KEBIJAKAN PRIVASI TOPLO
 
-Pokepedia berkomitmen untuk melindungi dan menghormati privasi Pengguna. Kebijakan Privasi ini menjelaskan bagaimana **PT Pasar Monster Saku** ("Pokepedia" atau "Kami") mengumpulkan, menggunakan, mengungkapkan, dan melindungi data pribadi Pengguna yang diperoleh melalui situs www.pokepedia.id ("Situs").
+Toplo berkomitmen untuk melindungi dan menghormati privasi Pengguna. Kebijakan Privasi ini menjelaskan bagaimana **PT Pasar Monster Saku** ("Toplo" atau "Kami") mengumpulkan, menggunakan, mengungkapkan, dan melindungi data pribadi Pengguna yang diperoleh melalui situs www.pokepedia.id ("Situs").
 
-Kebijakan Privasi ini merupakan bagian yang tidak terpisahkan dari Syarat dan Ketentuan Pokepedia. Dengan mendaftar dan/atau menggunakan Situs, maka Pengguna dianggap telah membaca, memahami, dan menyetujui Kebijakan Privasi ini. Jika Pengguna tidak menyetujui Kebijakan Privasi ini, maka Pengguna tidak diperkenankan mengakses dan/atau menggunakan Situs.
+Kebijakan Privasi ini merupakan bagian yang tidak terpisahkan dari Syarat dan Ketentuan Toplo. Dengan mendaftar dan/atau menggunakan Situs, maka Pengguna dianggap telah membaca, memahami, dan menyetujui Kebijakan Privasi ini. Jika Pengguna tidak menyetujui Kebijakan Privasi ini, maka Pengguna tidak diperkenankan mengakses dan/atau menggunakan Situs.
 
 Kebijakan Privasi ini disusun dengan mengacu pada **Undang-Undang Nomor 27 Tahun 2022 tentang Pelindungan Data Pribadi ("UU PDP")** dan peraturan perundang-undangan terkait yang berlaku di Indonesia.
 
@@ -29,15 +29,15 @@ Kebijakan Privasi ini disusun dengan mengacu pada **Undang-Undang Nomor 27 Tahun
 
 **Pemrosesan Data Pribadi** adalah setiap kegiatan yang melibatkan Data Pribadi, termasuk namun tidak terbatas pada pengumpulan, penyimpanan, penggunaan, pengungkapan, penghapusan, dan pemusnahan Data Pribadi.
 
-**Pengguna** adalah pihak yang menggunakan layanan Pokepedia, termasuk namun tidak terbatas pada pengguna terdaftar, Pembeli, Penjual maupun pihak lain yang sekedar berkunjung ke Situs.
+**Pengguna** adalah pihak yang menggunakan layanan Toplo, termasuk namun tidak terbatas pada pengguna terdaftar, Pembeli, Penjual maupun pihak lain yang sekedar berkunjung ke Situs.
 
-**Pihak Ketiga** adalah pihak selain Pengguna dan Pokepedia yang memperoleh Data Pribadi Pengguna dalam rangka penyelenggaraan layanan Pokepedia.
+**Pihak Ketiga** adalah pihak selain Pengguna dan Toplo yang memperoleh Data Pribadi Pengguna dalam rangka penyelenggaraan layanan Toplo.
 
 ---
 
 ## B. Data Pribadi yang Kami Kumpulkan
 
-Pokepedia mengumpulkan Data Pribadi Pengguna yang meliputi namun tidak terbatas pada:
+Toplo mengumpulkan Data Pribadi Pengguna yang meliputi namun tidak terbatas pada:
 
 ### 1. Data yang diberikan langsung oleh Pengguna
 
@@ -61,25 +61,25 @@ Pokepedia mengumpulkan Data Pribadi Pengguna yang meliputi namun tidak terbatas 
 - Informasi pengiriman dan nomor resi
 - Data komunikasi antara Pembeli dan Penjual melalui Situs
 
-Pokepedia **tidak** menyimpan data instrumen pembayaran Pengguna seperti nomor kartu atau detail rekening bank. Data pembayaran dikelola sepenuhnya oleh DOKU dan Xendit selaku penyedia layanan pembayaran pihak ketiga.
+Toplo **tidak** menyimpan data instrumen pembayaran Pengguna seperti nomor kartu atau detail rekening bank. Data pembayaran dikelola sepenuhnya oleh DOKU dan Xendit selaku penyedia layanan pembayaran pihak ketiga.
 
 ---
 
 ## C. Cara Kami Mengumpulkan Data Pribadi
 
-Pokepedia mengumpulkan Data Pribadi Pengguna melalui cara-cara berikut:
+Toplo mengumpulkan Data Pribadi Pengguna melalui cara-cara berikut:
 
 1. **Pendaftaran akun**, yaitu pada saat Pengguna mengisi formulir pendaftaran dan melakukan verifikasi nomor telepon melalui kode OTP.
 2. **Penggunaan Situs**, yaitu secara otomatis pada saat Pengguna mengakses dan berinteraksi dengan Situs.
 3. **Transaksi**, yaitu pada saat Pengguna melakukan pembelian, penjualan, atau komunikasi terkait transaksi melalui Situs.
 4. **Unggahan konten**, yaitu pada saat Pengguna mengunggah foto, ulasan, atau konten lainnya ke Situs.
-5. **Komunikasi dengan Pokepedia**, yaitu pada saat Pengguna menghubungi layanan pelanggan Pokepedia melalui saluran yang tersedia.
+5. **Komunikasi dengan Toplo**, yaitu pada saat Pengguna menghubungi layanan pelanggan Toplo melalui saluran yang tersedia.
 
 ---
 
 ## D. Tujuan Penggunaan Data Pribadi
 
-Pokepedia menggunakan Data Pribadi Pengguna untuk tujuan-tujuan berikut:
+Toplo menggunakan Data Pribadi Pengguna untuk tujuan-tujuan berikut:
 
 1. **Pengelolaan akun**, termasuk pembuatan, verifikasi, dan pemeliharaan akun Pengguna.
 2. **Fasilitasi transaksi**, termasuk pemrosesan pesanan, pengiriman Barang, dan penyelesaian pembayaran.
@@ -89,13 +89,13 @@ Pokepedia menggunakan Data Pribadi Pengguna untuk tujuan-tujuan berikut:
 6. **Pemenuhan kewajiban hukum**, termasuk kepatuhan terhadap peraturan perundang-undangan yang berlaku di Indonesia.
 7. **Penyelesaian sengketa**, termasuk mediasi melalui Pusat Resolusi dan proses hukum yang diperlukan.
 
-Pengguna memahami dan menyetujui bahwa Pokepedia dapat menggunakan Data Pribadi Pengguna untuk keperluan pemasaran dan promosi layanan Pokepedia, termasuk namun tidak terbatas pada pengiriman penawaran, informasi produk baru, dan program loyalitas. Pengguna dapat memilih untuk tidak menerima komunikasi pemasaran dengan menghubungi Kami melalui alamat email admin@pokepedia.id.
+Pengguna memahami dan menyetujui bahwa Toplo dapat menggunakan Data Pribadi Pengguna untuk keperluan pemasaran dan promosi layanan Toplo, termasuk namun tidak terbatas pada pengiriman penawaran, informasi produk baru, dan program loyalitas. Pengguna dapat memilih untuk tidak menerima komunikasi pemasaran dengan menghubungi Kami melalui alamat email admin@pokepedia.id.
 
 ---
 
 ## E. Pengungkapan Data Pribadi kepada Pihak Ketiga
 
-Pokepedia dapat mengungkapkan Data Pribadi Pengguna kepada Pihak Ketiga dalam keadaan-keadaan berikut:
+Toplo dapat mengungkapkan Data Pribadi Pengguna kepada Pihak Ketiga dalam keadaan-keadaan berikut:
 
 1. **Penyedia layanan pembayaran**, yaitu DOKU dan Xendit, untuk keperluan pemrosesan transaksi pembayaran.
 2. **Penyedia jasa pengiriman**, yaitu perusahaan ekspedisi yang digunakan dalam transaksi, untuk keperluan pengiriman Barang kepada Pembeli.
@@ -104,21 +104,21 @@ Pokepedia dapat mengungkapkan Data Pribadi Pengguna kepada Pihak Ketiga dalam ke
 5. **Otoritas pemerintah dan penegak hukum**, apabila pengungkapan diwajibkan oleh ketentuan hukum yang berlaku atau atas perintah pengadilan yang sah.
 6. **Pihak terkait dalam restrukturisasi bisnis**, apabila terjadi merger, akuisisi, atau pengalihan aset yang melibatkan PT Pasar Monster Saku, dengan ketentuan bahwa pihak penerima Data Pribadi tunduk pada Kebijakan Privasi yang setara.
 
-Pokepedia tidak akan menjual, menyewakan, atau mengungkapkan Data Pribadi Pengguna kepada pihak lain di luar ketentuan di atas tanpa persetujuan terlebih dahulu dari Pengguna yang bersangkutan, kecuali diwajibkan oleh ketentuan hukum yang berlaku.
+Toplo tidak akan menjual, menyewakan, atau mengungkapkan Data Pribadi Pengguna kepada pihak lain di luar ketentuan di atas tanpa persetujuan terlebih dahulu dari Pengguna yang bersangkutan, kecuali diwajibkan oleh ketentuan hukum yang berlaku.
 
 ---
 
 ## F. Keamanan Data Pribadi
 
-Pokepedia menerapkan langkah-langkah teknis dan organisasional yang wajar untuk melindungi Data Pribadi Pengguna dari akses tidak sah, pengungkapan, perubahan, atau pemusnahan, termasuk namun tidak terbatas pada:
+Toplo menerapkan langkah-langkah teknis dan organisasional yang wajar untuk melindungi Data Pribadi Pengguna dari akses tidak sah, pengungkapan, perubahan, atau pemusnahan, termasuk namun tidak terbatas pada:
 
 1. Penggunaan enkripsi untuk transmisi data sensitif;
 2. Pembatasan akses terhadap Data Pribadi hanya kepada karyawan dan mitra yang membutuhkan akses tersebut dalam rangka pelaksanaan tugasnya; dan
 3. Pemantauan berkala terhadap sistem keamanan Situs.
 
-Pengguna memahami dan menyetujui bahwa tidak ada metode transmisi data melalui internet maupun metode penyimpanan elektronik yang sepenuhnya aman. Pokepedia tidak dapat menjamin keamanan absolut atas Data Pribadi Pengguna. Dalam hal terjadi kebocoran Data Pribadi yang berdampak signifikan, Pokepedia akan memberitahukan Pengguna yang terdampak dan otoritas yang berwenang sesuai dengan ketentuan UU PDP.
+Pengguna memahami dan menyetujui bahwa tidak ada metode transmisi data melalui internet maupun metode penyimpanan elektronik yang sepenuhnya aman. Toplo tidak dapat menjamin keamanan absolut atas Data Pribadi Pengguna. Dalam hal terjadi kebocoran Data Pribadi yang berdampak signifikan, Toplo akan memberitahukan Pengguna yang terdampak dan otoritas yang berwenang sesuai dengan ketentuan UU PDP.
 
-Pengguna bertanggung jawab untuk menjaga kerahasiaan kata sandi dan kode OTP akun Pengguna. Pokepedia tidak bertanggung jawab atas kerugian yang timbul akibat kelalaian Pengguna dalam menjaga kerahasiaan data akun.
+Pengguna bertanggung jawab untuk menjaga kerahasiaan kata sandi dan kode OTP akun Pengguna. Toplo tidak bertanggung jawab atas kerugian yang timbul akibat kelalaian Pengguna dalam menjaga kerahasiaan data akun.
 
 ---
 
@@ -126,9 +126,9 @@ Pengguna bertanggung jawab untuk menjaga kerahasiaan kata sandi dan kode OTP aku
 
 Data Pribadi Pengguna disimpan di server yang berlokasi di wilayah Indonesia dan/atau di luar Indonesia dengan tetap memenuhi ketentuan peraturan perundang-undangan yang berlaku.
 
-Pokepedia akan menyimpan Data Pribadi Pengguna selama akun Pengguna aktif atau selama diperlukan untuk memenuhi tujuan pengumpulan data sebagaimana diatur dalam Kebijakan Privasi ini. Setelah akun Pengguna dihapus atau setelah periode penyimpanan yang diperlukan berakhir, Pokepedia akan menghapus dan/atau memusnahkan Data Pribadi Pengguna sesuai dengan ketentuan hukum yang berlaku.
+Toplo akan menyimpan Data Pribadi Pengguna selama akun Pengguna aktif atau selama diperlukan untuk memenuhi tujuan pengumpulan data sebagaimana diatur dalam Kebijakan Privasi ini. Setelah akun Pengguna dihapus atau setelah periode penyimpanan yang diperlukan berakhir, Toplo akan menghapus dan/atau memusnahkan Data Pribadi Pengguna sesuai dengan ketentuan hukum yang berlaku.
 
-Pengguna memahami dan menyetujui bahwa Pokepedia dapat mempertahankan Data Pribadi Pengguna untuk jangka waktu tertentu setelah penghapusan akun apabila diperlukan untuk: (i) pemenuhan kewajiban hukum; (ii) penyelesaian sengketa yang sedang berlangsung; atau (iii) penegakan perjanjian yang ada.
+Pengguna memahami dan menyetujui bahwa Toplo dapat mempertahankan Data Pribadi Pengguna untuk jangka waktu tertentu setelah penghapusan akun apabila diperlukan untuk: (i) pemenuhan kewajiban hukum; (ii) penyelesaian sengketa yang sedang berlangsung; atau (iii) penegakan perjanjian yang ada.
 
 ---
 
@@ -143,7 +143,7 @@ Sesuai dengan UU PDP, Pengguna memiliki hak-hak berikut atas Data Pribadinya:
 5. **Hak penarikan persetujuan**, yaitu hak untuk menarik persetujuan atas pemrosesan Data Pribadi yang didasarkan pada persetujuan Pengguna, tanpa mempengaruhi keabsahan pemrosesan yang telah dilakukan sebelum penarikan persetujuan.
 6. **Hak pengajuan keberatan**, yaitu hak untuk mengajukan keberatan atas pemrosesan Data Pribadi dalam kondisi-kondisi tertentu.
 
-Untuk mengajukan permintaan sehubungan dengan hak-hak di atas, Pengguna dapat menghubungi Pokepedia melalui email **admin@pokepedia.id**. Pokepedia akan merespons permintaan Pengguna dalam jangka waktu yang wajar sesuai dengan ketentuan UU PDP. Pokepedia berhak untuk memverifikasi identitas Pengguna sebelum memproses permintaan tersebut.
+Untuk mengajukan permintaan sehubungan dengan hak-hak di atas, Pengguna dapat menghubungi Toplo melalui email **admin@pokepedia.id**. Toplo akan merespons permintaan Pengguna dalam jangka waktu yang wajar sesuai dengan ketentuan UU PDP. Toplo berhak untuk memverifikasi identitas Pengguna sebelum memproses permintaan tersebut.
 
 ---
 
@@ -151,7 +151,7 @@ Untuk mengajukan permintaan sehubungan dengan hak-hak di atas, Pengguna dapat me
 
 Situs menggunakan cookie dan teknologi pelacakan serupa untuk meningkatkan pengalaman Pengguna, menganalisis penggunaan Situs, dan keperluan keamanan. Cookie adalah berkas data kecil yang disimpan pada perangkat Pengguna saat mengakses Situs.
 
-Pokepedia menggunakan jenis cookie berikut:
+Toplo menggunakan jenis cookie berikut:
 
 1. **Cookie esensial**, yaitu cookie yang diperlukan untuk fungsi dasar Situs, termasuk autentikasi akun dan keamanan sesi. Cookie ini tidak dapat dinonaktifkan.
 2. **Cookie analitik**, yaitu cookie yang membantu Kami memahami cara Pengguna berinteraksi dengan Situs untuk keperluan peningkatan layanan.
@@ -163,26 +163,26 @@ Pengguna dapat mengatur preferensi cookie melalui pengaturan browser yang diguna
 
 ## J. Tautan ke Situs Pihak Ketiga
 
-Situs dapat memuat tautan ke situs web pihak ketiga. Pokepedia tidak bertanggung jawab atas praktik privasi atau konten situs web pihak ketiga tersebut. Pengguna disarankan untuk membaca kebijakan privasi dari setiap situs web pihak ketiga yang dikunjungi.
+Situs dapat memuat tautan ke situs web pihak ketiga. Toplo tidak bertanggung jawab atas praktik privasi atau konten situs web pihak ketiga tersebut. Pengguna disarankan untuk membaca kebijakan privasi dari setiap situs web pihak ketiga yang dikunjungi.
 
 ---
 
 ## K. Perubahan Kebijakan Privasi
 
-Kebijakan Privasi ini mungkin diubah dan/atau diperbaharui dari waktu ke waktu untuk menyesuaikan dengan perubahan praktik bisnis, ketentuan hukum yang berlaku, atau kebutuhan operasional. Perubahan material terhadap Kebijakan Privasi ini akan diberitahukan kepada Pengguna melalui notifikasi di Situs dan/atau melalui email yang terdaftar pada akun Pengguna. Dengan tetap mengakses dan menggunakan layanan Pokepedia setelah tanggal perubahan Kebijakan Privasi berlaku, maka Pengguna dianggap menyetujui perubahan-perubahan tersebut.
+Kebijakan Privasi ini mungkin diubah dan/atau diperbaharui dari waktu ke waktu untuk menyesuaikan dengan perubahan praktik bisnis, ketentuan hukum yang berlaku, atau kebutuhan operasional. Perubahan material terhadap Kebijakan Privasi ini akan diberitahukan kepada Pengguna melalui notifikasi di Situs dan/atau melalui email yang terdaftar pada akun Pengguna. Dengan tetap mengakses dan menggunakan layanan Toplo setelah tanggal perubahan Kebijakan Privasi berlaku, maka Pengguna dianggap menyetujui perubahan-perubahan tersebut.
 
 ---
 
 ## L. Hubungi Kami
 
-Apabila Pengguna memiliki pertanyaan, kekhawatiran, atau permintaan sehubungan dengan Kebijakan Privasi ini atau pemrosesan Data Pribadi Pengguna, Pengguna dapat menghubungi Pokepedia melalui:
+Apabila Pengguna memiliki pertanyaan, kekhawatiran, atau permintaan sehubungan dengan Kebijakan Privasi ini atau pemrosesan Data Pribadi Pengguna, Pengguna dapat menghubungi Toplo melalui:
 
 **PT Pasar Monster Saku**  
 Sleman, Daerah Istimewa Yogyakarta  
 Email: admin@pokepedia.id  
 Website: www.pokepedia.id
 
-Pokepedia akan berupaya merespons setiap pertanyaan atau permintaan dalam jangka waktu 14 (empat belas) hari kerja sejak permintaan diterima.
+Toplo akan berupaya merespons setiap pertanyaan atau permintaan dalam jangka waktu 14 (empat belas) hari kerja sejak permintaan diterima.
 
 ---
 

@@ -110,9 +110,7 @@ class _BannerCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final colors = context.appColors;
-    final title = notification.title.isEmpty
-        ? 'pokepedia.id'
-        : notification.title;
+    final title = notification.title.isEmpty ? 'Toplo' : notification.title;
 
     return Semantics(
       container: true,

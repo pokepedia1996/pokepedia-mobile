@@ -62,7 +62,7 @@ String activityCsv(List<InventoryActivityEntry> rows) => csvDocument([
 /// `pokepedia-aktivitas-semua-<today>.csv`.
 String activityExportFileName(DateTimeRange? range, {DateTime? now}) {
   if (range == null) {
-    return 'pokepedia-aktivitas-semua-${csvDay(now ?? DateTime.now())}.csv';
+    return 'toplo-aktivitas-semua-${csvDay(now ?? DateTime.now())}.csv';
   }
-  return 'pokepedia-aktivitas-${csvDay(range.start)}_${csvDay(range.end)}.csv';
+  return 'toplo-aktivitas-${csvDay(range.start)}_${csvDay(range.end)}.csv';
 }

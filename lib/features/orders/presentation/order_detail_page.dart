@@ -1054,7 +1054,7 @@ class _ItemsSectionState extends State<_ItemsSection> {
                   ),
                 if (payment.koin > 0)
                   _MoneyRow(
-                    label: 'Koin Pokepedia',
+                    label: 'Koin Toplo',
                     amount: payment.koin,
                     prefix: '− ',
                     color: context.appSemantic.success,

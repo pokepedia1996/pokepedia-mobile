@@ -660,7 +660,7 @@ class _DeleteAccountSection extends ConsumerWidget {
           ),
           const SizedBox(height: 2),
           Text(
-            'Akun dan data pribadimu dihapus permanen dari pokepedia.id. '
+            'Akun dan data pribadimu dihapus permanen dari Toplo. '
             'Tidak bisa dibatalkan.',
             style: AppTypography.bodySm(context.mutedForeground),
           ),

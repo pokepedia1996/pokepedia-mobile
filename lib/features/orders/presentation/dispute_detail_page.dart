@@ -569,7 +569,7 @@ class _Discussion extends StatelessWidget {
   static const _roleLabels = {
     'buyer': 'Pembeli',
     'seller': 'Penjual',
-    'admin': 'Admin Pokepedia',
+    'admin': 'Admin Toplo',
   };
 
   @override

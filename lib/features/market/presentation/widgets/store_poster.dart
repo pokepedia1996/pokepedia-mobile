@@ -174,7 +174,7 @@ class StorePoster extends StatelessWidget {
               // The wordmark in the bottom corner, so a screenshot that
               // loses the caption still carries the source.
               Image.asset(
-                'assets/images/horizontal-logo-light.webp',
+                'assets/images/toplo-logo.webp',
                 height: 44,
                 filterQuality: FilterQuality.high,
               ),

@@ -52,7 +52,7 @@ class StartupErrorApp extends StatelessWidget {
                   const Text(
                     'Konfigurasi build ini tidak lengkap, jadi aplikasi tidak '
                     'bisa terhubung ke server. Laporkan pesan di bawah ini ke '
-                    'tim Pokepedia.',
+                    'tim Toplo.',
                     textAlign: TextAlign.center,
                     style: TextStyle(
                       fontSize: 14,

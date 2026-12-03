@@ -811,7 +811,7 @@ class _KoinCardState extends ConsumerState<_KoinCard> {
               ),
             const SizedBox(height: 4),
             Text(
-              'Koin dipakai untuk belanja di Pokepedia dan tidak bisa ditarik.',
+              'Koin dipakai untuk belanja di Toplo dan tidak bisa ditarik.',
               style: AppTypography.caption(context.mutedForeground),
             ),
             const SizedBox(height: 8),
