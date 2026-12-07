@@ -98,7 +98,7 @@ class _PokepediaAppState extends ConsumerState<PokepediaApp>
     ref.watch(notificationPushProvider);
 
     return MaterialApp.router(
-      title: 'pokepedia.id',
+      title: 'Toplo',
       debugShowCheckedModeBanner: false,
       theme: AppTheme.light,
       darkTheme: AppTheme.dark,

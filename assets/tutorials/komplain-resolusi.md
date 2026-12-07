@@ -22,7 +22,7 @@ Gunakan fitur ini jika barang tidak sesuai, rusak saat diterima, atau tidak samp
 
 - Seller merespons dalam **2 hari kerja**.
 - Jika tidak ada respons seller → klaim otomatis diselesaikan sesuai permintaan pembeli.
-- Jika tidak ada kesepakatan → admin Pokepedia intervensi dan keputusan admin bersifat **final** (default: return item ke penjual dan refund uang ke pembeli).
+- Jika tidak ada kesepakatan → admin Toplo intervensi dan keputusan admin bersifat **final** (default: return item ke penjual dan refund uang ke pembeli).
 
 ## FAQ
 

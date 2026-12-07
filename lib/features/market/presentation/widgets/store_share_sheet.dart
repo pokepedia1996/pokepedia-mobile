@@ -226,7 +226,7 @@ class _StoreShareSheetState extends ConsumerState<StoreShareSheet> {
         if (bytes == null) continue;
 
         final file = File(
-          '${dir.path}/pokepedia-${widget.store.handle}-'
+          '${dir.path}/toplo-${widget.store.handle}-'
           '${_side.badge.toLowerCase()}-${page + 1}.png',
         );
         await file.writeAsBytes(bytes);

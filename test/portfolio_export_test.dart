@@ -218,7 +218,7 @@ void main() {
     test('the file is named for the day', () {
       expect(
         portfolioExportFileName(now: DateTime(2026, 10, 21)),
-        'pokepedia-portofolio-2026-10-21.csv',
+        'toplo-portofolio-2026-10-21.csv',
       );
     });
   });
@@ -237,7 +237,7 @@ void main() {
       );
       await _tapExport(tester);
 
-      expect(shared.single.name, startsWith('pokepedia-portofolio-'));
+      expect(shared.single.name, startsWith('toplo-portofolio-'));
       expect(shared.single.csv, contains('Utama,Caterpie'));
       expect(shared.single.csv, contains('Binder Merah,Metapod'));
     });

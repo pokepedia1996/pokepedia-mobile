@@ -72,7 +72,7 @@ class UpdateRequiredPage extends StatelessWidget {
                 Text(
                   'Versi ini sudah tidak didukung. Update ke versi '
                   '${update.minimum} atau yang lebih baru untuk terus '
-                  'memakai pokepedia.id.',
+                  'memakai Toplo.',
                   textAlign: TextAlign.center,
                   style: AppTypography.body(palette.muted),
                 ),

@@ -269,7 +269,7 @@ class CardFacePainter extends CustomPainter {
     }
 
     final footer = _text(
-      'Hadiah Ajak Teman · Pokepedia',
+      'Hadiah Ajak Teman · Toplo',
       GoogleFonts.urbanist(
         fontSize: 10.5,
         fontWeight: FontWeight.w700,

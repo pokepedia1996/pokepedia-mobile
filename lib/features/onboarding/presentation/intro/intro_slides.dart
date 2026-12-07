@@ -26,7 +26,7 @@ const introSlides = <IntroSlide>[
     first: 'Halo,',
     second: 'kolektor!',
     sub:
-        'Pokepedia tempat catat koleksi, cek harga, dan jual-beli kartu TCG di Indonesia.',
+        'Toplo tempat catat koleksi, cek harga, dan jual-beli kartu TCG di Indonesia.',
     drawing: 'intro_welcome',
     cta: 'Kenalan dulu, yuk',
   ),
@@ -71,7 +71,7 @@ const introSlides = <IntroSlide>[
     first: 'Uang aman sampai',
     second: 'kartu diterima',
     sub:
-        'Pembayaran ditahan Pokepedia sampai paketmu tiba. Resi bisa dilacak dari app.',
+        'Pembayaran ditahan Toplo sampai paketmu tiba. Resi bisa dilacak dari app.',
     drawing: 'intro_aman',
     cta: 'Mulai sekarang',
   ),

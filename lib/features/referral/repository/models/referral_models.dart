@@ -438,7 +438,7 @@ class KoinEntry {
 
   String get label => switch (reason) {
     'referral_pack' => 'Hadiah Ajak Teman',
-    'admin' => 'Koin dari Pokepedia',
+    'admin' => 'Koin dari Toplo',
     'checkout_spend' => 'Dipakai belanja',
     'checkout_refund' => 'Dikembalikan (pesanan batal)',
     'expire' => 'Hangus',

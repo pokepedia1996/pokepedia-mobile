@@ -18,7 +18,7 @@ import '../../../core/utils/formatters.dart';
 import '../../../shared/widgets/condition_badge.dart';
 import '../../../shared/widgets/confirm_dialog.dart';
 import '../../../shared/widgets/empty_state.dart';
-import '../../../shared/widgets/pikachu_loader.dart';
+import '../../../shared/widgets/app_loader.dart';
 import '../../../shared/widgets/seller_avatar.dart';
 import '../../../shared/widgets/status_pill.dart';
 import '../../../shared/widgets/transparent_app_bar.dart';
@@ -144,7 +144,7 @@ class _OrderDetailPageState extends ConsumerState<OrderDetailPage> {
       appBar: const TransparentAppBar(),
       body: AppBarOverlayBody(
         child: async.when(
-          loading: () => const PikachuLoader(),
+          loading: () => const AppLoader(),
           error: (_, __) => const Center(child: Text('Gagal memuat pesanan')),
           data: (order) {
             if (order == null) {
@@ -1054,7 +1054,7 @@ class _ItemsSectionState extends State<_ItemsSection> {
                   ),
                 if (payment.koin > 0)
                   _MoneyRow(
-                    label: 'Koin Pokepedia',
+                    label: 'Koin Toplo',
                     amount: payment.koin,
                     prefix: '− ',
                     color: context.appSemantic.success,

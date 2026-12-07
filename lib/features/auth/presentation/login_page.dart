@@ -159,7 +159,7 @@ class _LoginPageState extends ConsumerState<LoginPage> {
   @override
   Widget build(BuildContext context) {
     return AuthCard(
-      title: 'Masuk ke pokepedia.id',
+      title: 'Masuk ke Toplo',
       subtitle: 'Selamat datang kembali, masuk untuk melanjutkan',
       formBody: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,

@@ -145,7 +145,7 @@ class _HeroSectionState extends State<HeroSection>
                     child: SlideTransition(
                       position: _slide(0.0, 0.5),
                       child: Text(
-                        'pokepedia.id',
+                        'Toplo',
                         style: AppTypography.h3(colors.primary),
                       ),
                     ),

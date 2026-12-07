@@ -1070,11 +1070,11 @@ class _Notes extends StatelessWidget {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Text(
-                      'Hadiah masuk sebagai Koin Pokepedia',
+                      'Hadiah masuk sebagai Koin Toplo',
                       style: AppTypography.bodySmSemibold(ReferralColors.ink),
                     ),
                     Text(
-                      '1 Koin = Rp1. Bisa dipakai belanja di Pokepedia, berlaku 12 bulan, tidak bisa ditarik ke rekening.',
+                      '1 Koin = Rp1. Bisa dipakai belanja di Toplo, berlaku 12 bulan, tidak bisa ditarik ke rekening.',
                       style: AppTypography.caption(ReferralColors.muted),
                     ),
                   ],

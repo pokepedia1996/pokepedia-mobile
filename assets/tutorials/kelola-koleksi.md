@@ -14,7 +14,7 @@ Fitur Koleksi untuk mencatat kartu yang kamu punya dan melihat nilai portofolio 
 
    ![Tambah dari Detail Kartu](https://cdn2.pokepedia.id/tutorial/tutorial-11.3.webp)
 
-4. Nilai total koleksi dihitung otomatis di halaman utama Koleksi. Data harga akan semakin akurat semakin banyak transaksi yang terjadi di Pokepedia.id.
+4. Nilai total koleksi dihitung otomatis di halaman utama Koleksi. Data harga akan semakin akurat semakin banyak transaksi yang terjadi di Toplo.
 
    ![Nilai Portofolio](https://cdn2.pokepedia.id/tutorial/tutorial-11.4.webp)
 
@@ -24,6 +24,6 @@ Fitur Koleksi untuk mencatat kartu yang kamu punya dan melihat nilai portofolio 
 
 **Koleksi** = daftar kartu + nilai portofolio pasar. **Inventori** = catat harga beli untuk hitung untung/rugi. Lihat bagian 12.
 
-### Kartu yang dibeli di Pokepedia otomatis masuk Koleksi?
+### Kartu yang dibeli di Toplo otomatis masuk Koleksi?
 
 Belum otomatis — perlu ditambahkan manual setelah transaksi selesai.

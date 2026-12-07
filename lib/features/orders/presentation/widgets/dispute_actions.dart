@@ -229,7 +229,7 @@ class _AdminReviewNote extends StatelessWidget {
   Widget build(BuildContext context) => const _ActionCard(
     icon: LucideIcons.shieldCheck,
     title: 'Sedang ditinjau admin',
-    body: 'Tunggu keputusan tim pokepedia.id.',
+    body: 'Tunggu keputusan tim Toplo.',
     tint: Color(0xFF3B82F6),
   );
 }
@@ -627,7 +627,7 @@ class _AdminEvidenceRequest extends StatelessWidget {
     final due = dispute.evidenceRequestDueAt;
     return DisputeResponseForm(
       dispute: dispute,
-      title: 'Admin Pokepedia meminta bukti',
+      title: 'Admin Toplo meminta bukti',
       description:
           'Baca pesan admin di Diskusi & bukti, lalu kirim jawaban dan foto '
           'pendukung.${due == null ? '' : ' Kirim sebelum ${formatDeadlineId(due)}.'}',

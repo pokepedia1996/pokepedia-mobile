@@ -110,7 +110,7 @@ class OrderSummary extends StatelessWidget {
             ),
           if (koinApplied > 0)
             _Row(
-              label: 'Koin Pokepedia',
+              label: 'Koin Toplo',
               value: '- ${formatRupiah(koinApplied)}',
               color: success,
             ),

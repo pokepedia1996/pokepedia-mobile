@@ -246,7 +246,7 @@ class _PaymentMethodSheet extends StatelessWidget {
                   _SectionHeader(
                     icon: LucideIcons.wallet,
                     title: 'Saldo',
-                    caption: 'Bayar pakai saldo pokepedia.id',
+                    caption: 'Bayar pakai saldo Toplo',
                   ),
                   InkWell(
                     onTap: walletDisabled

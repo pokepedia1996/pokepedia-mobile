@@ -152,7 +152,7 @@ class _ReferralPackPageState extends ConsumerState<ReferralPackPage>
     if (!mounted) return;
     SemanticsService.sendAnnouncement(
       View.of(context),
-      '${_titleFor(r.tier)} ${formatRupiah(r.amount)} masuk ke Koin Pokepedia',
+      '${_titleFor(r.tier)} ${formatRupiah(r.amount)} masuk ke Koin Toplo',
       TextDirection.ltr,
     );
   }
@@ -493,9 +493,9 @@ class _ReferralPackPageState extends ConsumerState<ReferralPackPage>
                         ? Padding(
                             padding: const EdgeInsets.all(8),
                             child: Image.asset(
-                              'assets/images/horizontal-logo-light.webp',
+                              'assets/images/toplo-logo.webp',
                               height: 30,
-                              semanticLabel: 'Pokepedia',
+                              semanticLabel: 'Toplo',
                             ),
                           )
                         : IconButton(
@@ -1404,7 +1404,7 @@ class _ResultView extends StatelessWidget {
                       children: [
                         const _Eyebrow(
                           icon: LucideIcons.gift,
-                          text: 'Hadiah Ajak Teman Pokepedia',
+                          text: 'Hadiah Ajak Teman Toplo',
                           background: ReferralColors.red,
                           border: ReferralColors.red,
                           iconColor: Colors.white,
@@ -1447,7 +1447,7 @@ class _ResultView extends StatelessWidget {
                                     ),
                                     TextSpan(
                                       text:
-                                          '${formatRupiah(result.amount)} masuk ke Koin Pokepedia',
+                                          '${formatRupiah(result.amount)} masuk ke Koin Toplo',
                                     ),
                                   ],
                                 ),
@@ -1460,7 +1460,7 @@ class _ResultView extends StatelessWidget {
                               ),
                               const SizedBox(height: 4),
                               Text(
-                                'Bisa dipakai belanja di Pokepedia, berlaku 12 bulan.',
+                                'Bisa dipakai belanja di Toplo, berlaku 12 bulan.',
                                 textAlign: TextAlign.center,
                                 style: _urbanist(
                                   13,
@@ -1550,7 +1550,7 @@ Future<void> showReferralOddsSheet(BuildContext context, WidgetRef ref) {
               ),
               const SizedBox(height: 6),
               Text(
-                'Tiap pack berisi 1 hadiah Koin Pokepedia. 1 Koin = Rp1, bisa dipakai belanja di Pokepedia, '
+                'Tiap pack berisi 1 hadiah Koin Toplo. 1 Koin = Rp1, bisa dipakai belanja di Toplo, '
                 'berlaku 12 bulan sejak didapat, dan tidak bisa ditarik ke rekening. Karakter di kartu diacak dari tiap tingkatan.',
                 style: AppTypography.bodySm(ReferralColors.muted),
               ),

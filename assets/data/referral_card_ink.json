@@ -33,7 +33,7 @@
    "cardBg": "#F4E7D8",
    "cardEdge": "#D9C7B2",
    "glowRgb": "190,170,140",
-   "footer": "Hadiah Ajak Teman · Pokepedia",
+   "footer": "Hadiah Ajak Teman · Toplo",
    "extras": []
   },
   "spesial": {
@@ -68,7 +68,7 @@
    "cardBg": "#E3F3F8",
    "cardEdge": "#B9D8E2",
    "glowRgb": "93,134,214",
-   "footer": "Hadiah Ajak Teman · Pokepedia",
+   "footer": "Hadiah Ajak Teman · Toplo",
    "extras": [
     {
      "kind": "sparkle",
@@ -115,7 +115,7 @@
    "cardBg": "#ECE6F5",
    "cardEdge": "#C9C0DC",
    "glowRgb": "155,107,208",
-   "footer": "Hadiah Ajak Teman · Pokepedia",
+   "footer": "Hadiah Ajak Teman · Toplo",
    "extras": [
     {
      "kind": "sparkle",
@@ -173,7 +173,7 @@
    "cardBg": "#FFF6CF",
    "cardEdge": "#E8D79A",
    "glowRgb": "232,166,32",
-   "footer": "Hadiah Ajak Teman · Pokepedia",
+   "footer": "Hadiah Ajak Teman · Toplo",
    "extras": [
     {
      "kind": "sparkle",

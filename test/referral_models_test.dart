@@ -202,7 +202,7 @@ void main() {
       'has_more': false,
     });
     expect(page.rows.map((r) => r.label), [
-      'Koin dari Pokepedia',
+      'Koin dari Toplo',
       'Dipakai belanja',
     ]);
     expect(page.rows[0].showsExpiry, isTrue);
