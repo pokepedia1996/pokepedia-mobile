@@ -73,8 +73,9 @@ class _StoreDetailPageState extends ConsumerState<StoreDetailPage> {
   String _search = '';
   Timer? _searchDebounce;
 
-  /// Everything web's storefront rail filters by — type, language, rarity,
-  /// condition, city and price — sent to the server with the search.
+  /// Everything web's storefront rail filters by — each TCG's section,
+  /// condition, city, price and the wishlist — sent to the server with the
+  /// search. Which TCGs show is the buyer's TCG preference.
   MarketFilters _filters = const MarketFilters();
   MarketSort _sort = MarketSort.createdDesc;
   bool _following = false;
@@ -195,9 +196,9 @@ class _StoreDetailPageState extends ConsumerState<StoreDetailPage> {
   ];
 
   /// The market's filter sheet, pointed at this store: its own counts for
-  /// the side on show, and only the sections web's storefront rail has —
-  /// no wishlist, bulk or verified switch, which narrow nothing within one
-  /// seller's shop. Sorting rides along, since this page has no sort button.
+  /// the side on show, per TCG the preference shows, and "Hanya wishlist"
+  /// for a signed-in buyer, as web's storefront rail has. Sorting rides
+  /// along, since this page has no sort button.
   Future<void> _openFilters() async {
     final sellerId = ref
         .read(storeDetailProvider(widget.handle))
@@ -211,7 +212,13 @@ class _StoreDetailPageState extends ConsumerState<StoreDetailPage> {
         initial: _filters,
         initialSort: _sort,
         sortOptions: _storeSorts,
-        facets: storeFacetsProvider((sellerUserId: sellerId, side: side)),
+        showWishlist: true,
+        facets: storeFacetsProvider((
+          sellerUserId: sellerId,
+          side: side,
+          filters: _filters,
+          search: _search,
+        )),
         onApply: (filters, sort) => setState(() {
           _filters = filters;
           _sort = sort;

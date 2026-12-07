@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 
+import '../../../shared/widgets/tcg_scope_button.dart';
 import '../../../shared/widgets/app_search_field.dart';
 import '../../../shared/widgets/app_top_bar.dart';
 import '../../../app/tab_reselect.dart';
@@ -253,53 +254,71 @@ class _SortFilterBar extends ConsumerWidget {
     return Padding(
       padding: const EdgeInsets.fromLTRB(16, 8, 16, 0),
 
-      // Sized to their labels and pushed left, rather than each taking half
-      // the screen: two controls that read as chips, not as a pair of
-      // full-width actions competing with the grid below them.
+      // Sized to their labels rather than each taking a share of the
+      // screen: controls that read as chips, not as full-width actions
+      // competing with the grid below them. The TCG menu sits on the left,
+      // sort and filter on the right, and those two give way (their labels
+      // ellipsize) before anything overflows a narrow phone.
       child: Row(
         children: [
-          const Spacer(),
-
-          OutlinedButton.icon(
-            onPressed: () => showListingSheet(context, const _SortSheet()),
-            style: _railButton(),
-            icon: const Icon(LucideIcons.arrowUpDown, size: 15),
-            label: Text(
-              sort.labelId,
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-            ),
-          ),
-
+          // Which TCGs the feed holds — web's TCG menu beside the feed.
+          const TcgScopeButton(),
           const SizedBox(width: 8),
-          OutlinedButton.icon(
-            onPressed: () => showListingSheet(
-              context,
-              ListingFilterSheet(
-                initial: ref.read(marketFiltersProvider),
-                facets: marketFacetsProvider,
-                showWishlist: true,
-                showHideBulk: true,
-                showVerified: true,
-                onApply: (filters, _) =>
-                    ref.read(marketFiltersProvider.notifier).state = filters,
-              ),
-            ),
-            style: filters.activeCount > 0
-                ? _railButton().copyWith(
-                    foregroundColor: WidgetStatePropertyAll(colors.primary),
-                    side: WidgetStatePropertyAll(
-                      BorderSide(color: colors.primary.withValues(alpha: 0.4)),
+          Expanded(
+            child: Row(
+              mainAxisAlignment: MainAxisAlignment.end,
+              children: [
+                Flexible(
+                  child: OutlinedButton.icon(
+                    onPressed: () =>
+                        showListingSheet(context, const _SortSheet()),
+                    style: _railButton(),
+                    icon: const Icon(LucideIcons.arrowUpDown, size: 15),
+                    label: Text(
+                      sort.labelId,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
                     ),
-                  )
-                : _railButton(),
-            icon: const Icon(LucideIcons.listFilter, size: 15),
-            label: Text(
-              filters.activeCount > 0
-                  ? 'Filter (${filters.activeCount})'
-                  : 'Filter',
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
+                  ),
+                ),
+
+                const SizedBox(width: 8),
+                Flexible(
+                  child: OutlinedButton.icon(
+                    onPressed: () => showListingSheet(
+                      context,
+                      ListingFilterSheet(
+                        initial: ref.read(marketFiltersProvider),
+                        facets: marketFacetsProvider,
+                        showWishlist: true,
+                        onApply: (filters, _) =>
+                            ref.read(marketFiltersProvider.notifier).state =
+                                filters,
+                      ),
+                    ),
+                    style: filters.activeCount > 0
+                        ? _railButton().copyWith(
+                            foregroundColor: WidgetStatePropertyAll(
+                              colors.primary,
+                            ),
+                            side: WidgetStatePropertyAll(
+                              BorderSide(
+                                color: colors.primary.withValues(alpha: 0.4),
+                              ),
+                            ),
+                          )
+                        : _railButton(),
+                    icon: const Icon(LucideIcons.listFilter, size: 15),
+                    label: Text(
+                      filters.activeCount > 0
+                          ? 'Filter (${filters.activeCount})'
+                          : 'Filter',
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                    ),
+                  ),
+                ),
+              ],
             ),
           ),
         ],

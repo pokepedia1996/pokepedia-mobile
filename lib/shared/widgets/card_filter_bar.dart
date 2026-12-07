@@ -491,21 +491,28 @@ class _LanguageSection extends ConsumerWidget {
             style: AppTypography.captionSemibold(context.appColors.onSurface),
           ),
           const SizedBox(height: 8),
-          Row(
-            children: [
-              for (final (i, language) in watchCatalogLanguages(
-                ref,
-              ).indexed) ...[
-                if (i > 0) const SizedBox(width: 6),
-                Expanded(
-                  child: LanguageFilterChip(
-                    language: language,
-                    active: selected.contains(language),
-                    onTap: () => onToggle(language),
-                  ),
-                ),
-              ],
-            ],
+          // Four to a row: Pokémon's four languages fill one, and the other
+          // games' catalogs wrap onto the next rather than squeezing it.
+          LayoutBuilder(
+            builder: (context, constraints) {
+              const gap = 6.0;
+              final width = (constraints.maxWidth - gap * 3) / 4;
+              return Wrap(
+                spacing: gap,
+                runSpacing: gap,
+                children: [
+                  for (final language in watchCatalogLanguages(ref))
+                    SizedBox(
+                      width: width,
+                      child: LanguageFilterChip(
+                        language: language,
+                        active: selected.contains(language),
+                        onTap: () => onToggle(language),
+                      ),
+                    ),
+                ],
+              );
+            },
           ),
         ],
       ),

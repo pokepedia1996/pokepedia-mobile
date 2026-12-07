@@ -1,5 +1,6 @@
 import 'package:supabase_flutter/supabase_flutter.dart';
 
+import '../../../core/catalog/tcg_preference.dart';
 import '../../../core/utils/image_url.dart';
 import '../../../shared/models/card_model.dart';
 import '../../../shared/models/pack_model.dart';
@@ -380,6 +381,41 @@ class SearchRepository {
       },
     );
 
+    return _page(data);
+  }
+
+  /// The multi-TCG form's search — web's `loadScopedSearchPage`:
+  /// `search_catalog_cards_scoped` over the catalogs in [scope] (the TCG
+  /// preference), each game's section narrowing only that game's cards.
+  Future<SearchPage> searchScoped({
+    required AdvancedSearchQuery query,
+    required CatalogScope scope,
+    int offset = 0,
+    int limit = _searchBatchSize,
+    String? collectionId,
+  }) async {
+    if (!query.hasAnyFilter) return SearchPage.empty;
+    final data = await _client.rpc(
+      'search_catalog_cards_scoped',
+      params: {
+        'p_catalogs': scope.codes,
+        'p_game_filters': {
+          for (final entry in query.groups.entries)
+            if (entry.value.activeCount > 0) entry.key: entry.value.toRpc(),
+        },
+        'p_name': _nullIfBlank(query.name),
+        'p_illustrator': _nullIfBlank(query.illustrator),
+        'p_sort': query.sort.raw,
+        'p_ownership': query.ownership.raw,
+        'p_collection_id': collectionId,
+        'p_offset': offset,
+        'p_limit': limit,
+      },
+    );
+    return _page(data);
+  }
+
+  Future<SearchPage> _page(Object? data) async {
     final rows = (data as List<dynamic>)
         .whereType<Map<String, dynamic>>()
         .toList();

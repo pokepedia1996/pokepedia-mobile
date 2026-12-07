@@ -12,6 +12,8 @@ import 'package:pokepedia_mobile/features/search/usecase/search_notifier.dart';
 import 'package:pokepedia_mobile/shared/models/card_model.dart';
 import 'package:pokepedia_mobile/shared/utils/card_filtering.dart';
 
+import 'helpers/tcg_overrides.dart';
+
 /// Both search pages now carry the expansion page's "Portofolio: …" switcher
 /// and counters. The switcher only means something if the counts — and, on
 /// Pencarian, the server-side "Dimiliki" filter — follow it.
@@ -74,6 +76,7 @@ class _FakeQuick implements QuickSearchRepository {
     int limit = QuickSearchRepository.searchBatchSize,
     CardSortOption? sort,
     Set<CardLanguage> languages = const {},
+    bool scoped = false,
   }) async => const FullSearchPage(cards: [_card], total: 1, hasNext: false);
 
   @override
@@ -88,6 +91,7 @@ void main() {
     advanced = _FakeAdvanced();
     final c = ProviderContainer(
       overrides: [
+        ...tcgOverrides(),
         authProvider.overrideWith(_FakeAuth.new),
         expansionsRepositoryProvider.overrideWithValue(_FakeExpansions()),
         searchRepositoryProvider.overrideWithValue(advanced),

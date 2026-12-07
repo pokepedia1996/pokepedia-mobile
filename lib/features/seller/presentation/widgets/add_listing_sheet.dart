@@ -16,6 +16,7 @@ import '../../../portfolio/repository/portfolio_repository.dart'
     show cardPickerPageSize;
 import '../../../portfolio/usecase/portfolio_notifier.dart';
 import '../../repository/seller_listings_repository.dart';
+import '../../../../core/catalog/tcg_games.dart';
 import '../../../../core/providers/catalog_language_provider.dart';
 
 /// "Tambahkan Listing" — find cards, tick several, send them all to Draft.
@@ -528,7 +529,7 @@ class _LanguageChips extends ConsumerWidget {
           for (final language in watchCatalogLanguages(ref)) ...[
             const SizedBox(width: 8),
             _LanguageChip(
-              label: language.shortLabel,
+              label: language.chipLabel,
               selected: value == language,
               onTap: () => onChanged(language),
             ),

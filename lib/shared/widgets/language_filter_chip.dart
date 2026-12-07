@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../../core/catalog/tcg_games.dart';
 import '../../core/theme/app_radius.dart';
 import '../../core/theme/app_theme.dart';
 import '../../core/theme/app_typography.dart';
@@ -36,6 +37,7 @@ class LanguageFilterChip extends StatelessWidget {
         child: Container(
           height: 34,
           alignment: Alignment.center,
+          padding: const EdgeInsets.symmetric(horizontal: 6),
           decoration: BoxDecoration(
             color: active
                 ? colors.primary.withValues(alpha: 0.1)
@@ -50,11 +52,15 @@ class LanguageFilterChip extends StatelessWidget {
             children: [
               CardLanguageBadge(language: language, size: 14),
               const SizedBox(width: 6),
-              Text(
-                language.shortLabel,
-                style: active
-                    ? AppTypography.captionSemibold(colors.onSurface)
-                    : AppTypography.caption(context.mutedForeground),
+              Flexible(
+                child: Text(
+                  language.chipLabel,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: active
+                      ? AppTypography.captionSemibold(colors.onSurface)
+                      : AppTypography.caption(context.mutedForeground),
+                ),
               ),
             ],
           ),
