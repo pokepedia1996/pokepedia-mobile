@@ -76,7 +76,14 @@ class ExpansionsRepository {
         .eq('language', language)
         .order('released_at', ascending: false)
         .order('sort_order', ascending: false);
-    return rows.map((r) => PackModel.fromRow(r)).toList();
+    return [
+      for (final row in rows)
+        // Riftbound EN lists its sets before their cards are in; web hides
+        // those (`hasAvailableExpansionCards`) rather than open an empty set.
+        if (row['language'] != 'rb-en' ||
+            ((row['total_cards'] as num?) ?? 0) > 0)
+          PackModel.fromRow(row),
+    ];
   }
 
   Future<List<SeriesGroup>> fetchSeriesGroups({String language = 'id'}) async {

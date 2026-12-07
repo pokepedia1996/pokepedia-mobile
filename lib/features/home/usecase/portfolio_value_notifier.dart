@@ -73,8 +73,8 @@ final selectedPortfolioCardsProvider = FutureProvider<List<CardModel>>((ref) {
 });
 
 /// The selected portfolio's cards, priced — every one of them, which is a
-/// full read of the collection. Only "Nilai Tertinggi" needs that; the
-/// headline figures come from [collectionSummaryProvider].
+/// full read of the collection. The game split and "Nilai Tertinggi" need
+/// that; the headline figures come from [collectionSummaryProvider].
 final portfolioHoldingsProvider = FutureProvider<List<PortfolioHolding>>((
   ref,
 ) async {
@@ -110,6 +110,18 @@ final topHoldingsProvider = Provider<List<PortfolioHolding>>((ref) {
   final holdings = [...?ref.watch(portfolioHoldingsProvider).valueOrNull];
   holdings.sort((a, b) => b.value.compareTo(a.value));
   return holdings;
+});
+
+/// The selected portfolio split by game — the bar under the headline. Empty
+/// until the holdings load.
+///
+/// Computed from the holdings rather than the summary, which has no per-game
+/// figures; the percents are what it shows, so the two totals differing by a
+/// condition-matched price here and there doesn't move them visibly.
+final portfolioGameSplitProvider = Provider<List<PortfolioGameShare>>((ref) {
+  final holdings = ref.watch(portfolioHoldingsProvider).valueOrNull;
+  if (holdings == null) return const [];
+  return splitByGame(holdings);
 });
 
 /// The collection id behind the selected target.

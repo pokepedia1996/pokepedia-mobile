@@ -17,6 +17,8 @@ import 'package:pokepedia_mobile/shared/widgets/card_grid_item.dart';
 import 'package:pokepedia_mobile/shared/widgets/quick_search_field.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
+import 'helpers/tcg_overrides.dart';
+
 /// The Pencarian tab absorbed the Ekspansi tab. It has to be both things
 /// at once: the catalog when nothing is being asked for, and the answer when
 /// something is.
@@ -110,6 +112,7 @@ Future<_FakeRepo> _pump(WidgetTester tester, {ThemeData? theme}) async {
   await tester.pumpWidget(
     ProviderScope(
       overrides: [
+        ...tcgOverrides(),
         searchRepositoryProvider.overrideWithValue(repo),
         quickSearchRepositoryProvider.overrideWithValue(_FakeQuick()),
         seriesGroupsProvider.overrideWith(

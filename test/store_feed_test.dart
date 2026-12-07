@@ -5,6 +5,7 @@ import 'package:pokepedia_mobile/features/market/usecase/market_notifier.dart';
 import 'package:pokepedia_mobile/shared/models/card_condition.dart';
 import 'package:pokepedia_mobile/shared/models/card_model.dart';
 import 'package:pokepedia_mobile/shared/models/listing_model.dart';
+import 'package:pokepedia_mobile/core/catalog/tcg_preference.dart';
 
 /// A storefront used to load its 100 newest listings and search inside
 /// them, so a shop with 2,000 answered "spinarak" with "Tidak ada kartu yang
@@ -50,6 +51,7 @@ class _FakeMarket implements MarketRepository {
     required String side,
     String? search,
     MarketFilters filters = const MarketFilters(),
+    CatalogScope scope = CatalogScope.all,
     String sort = 'created_desc',
     int offset = 0,
     int limit = MarketRepository.storeListingsPageSize,
@@ -84,6 +86,7 @@ void main() {
   StoreFeedKey key({
     String search = '',
     MarketFilters filters = const MarketFilters(),
+    CatalogScope scope = CatalogScope.all,
   }) => (
     sellerUserId: 'seller-1',
     side: 'ask',
@@ -146,9 +149,12 @@ void main() {
   test('the store filters go to the server with the search', () async {
     final c = container();
     final filters = MarketFilters(
-      categories: {'Trainer'},
-      trainerSubtypes: {'Supporter'},
-      languages: {CardLanguage.en},
+      groups: {
+        'pokemon': const MarketGameGroup(
+          categories: {'Trainer'},
+          trainerSubtypes: {'Supporter'},
+        ),
+      },
       conditions: {CardCondition.nm},
       minPrice: 1000,
     );
@@ -159,29 +165,59 @@ void main() {
   test('equal filters are the same query, not a refetch', () {
     // Filters key the feed, so a sheet that rebuilds an identical draft must
     // land on the same provider rather than start a new one.
-    expect(
-      MarketFilters(languages: {CardLanguage.jp}, minPrice: 5),
-      MarketFilters(languages: {CardLanguage.jp}, minPrice: 5),
+    MarketFilters rare() => MarketFilters(
+      groups: {
+        'pokemon': MarketGameGroup(rarities: {'SAR'}),
+      },
+      minPrice: 5,
     );
+    expect(rare(), rare());
+    expect(key(filters: rare()), key(filters: rare()));
+    // An empty section narrows nothing, so it is the same query as none.
     expect(
-      key(filters: MarketFilters(languages: {CardLanguage.jp})),
-      key(filters: MarketFilters(languages: {CardLanguage.jp})),
+      const MarketFilters(groups: {'riftbound': MarketGameGroup.empty}),
+      const MarketFilters(),
     );
   });
 
   test('filters become the RPC\'s own arguments', () {
-    final params = MarketFilters(
-      categories: {'Trainer'},
-      trainerSubtypes: {'Pokémon Tool'},
-      languages: {CardLanguage.id},
+    final filters = MarketFilters(
+      groups: {
+        'pokemon': const MarketGameGroup(
+          categories: {'Trainer'},
+          trainerSubtypes: {'Pokémon Tool'},
+        ),
+        'riftbound': const MarketGameGroup(
+          facets: {
+            'domain': {'Fury'},
+          },
+        ),
+      },
       cities: {'Kota Surabaya'},
       maxPrice: 50000,
-    ).rpcParams;
-    expect(params['p_categories'], ['Trainer']);
-    expect(params['p_trainer_subtypes'], ['Pokémon Tool']);
-    expect(params['p_card_languages'], ['id']);
+    );
+    const scope = CatalogScope(['id', 'rb-en']);
+    final params = filters.rpcParams(scope);
+    expect(params['p_game_filters'], {
+      'pokemon': {
+        'categories': ['Trainer'],
+        'trainerSubtypes': ['Pokémon Tool'],
+      },
+      'riftbound': {
+        'facets': {
+          'domain': ['Fury'],
+        },
+      },
+    });
+    expect(params['p_card_languages'], ['id', 'rb-en']);
     expect(params['p_cities'], ['Kota Surabaya']);
     expect(params['p_max_price'], 50000);
     expect(params.containsKey('p_min_price'), isFalse);
+
+    // The old read takes the Pokémon section as its own parameters.
+    final legacy = filters.legacyRpcParams(scope);
+    expect(legacy['p_categories'], ['Trainer']);
+    expect(legacy['p_trainer_subtypes'], ['Pokémon Tool']);
+    expect(legacy.containsKey('p_game_filters'), isFalse);
   });
 }

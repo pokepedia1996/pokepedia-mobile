@@ -1,10 +1,12 @@
 import 'package:supabase_flutter/supabase_flutter.dart';
 
+import '../../../core/catalog/tcg_preference.dart';
 import '../../../shared/models/card_model.dart';
 import '../../../shared/models/listing_model.dart';
 import '../../../shared/models/pack_model.dart';
 import '../../../shared/models/store_model.dart';
 import '../../expansions/repository/expansions_repository.dart';
+import '../../market/repository/market_repository.dart' show searchStoreRows;
 import 'models/store_shelf.dart';
 
 /// Stores per page of "Listing baru dari toko". Each costs a listings read
@@ -95,26 +97,27 @@ class HomeRepository {
   ///
   /// A store whose listings can't be read, or that has none on sale, is left
   /// out rather than drawn as an empty shelf.
+  ///
+  /// Narrowed to [scope], the TCG preference, as web's home store feed is:
+  /// only stores selling those TCGs, and only those TCGs on each shelf.
   Future<StoreShelfPage> fetchStoreShelves({
     int offset = 0,
     int limit = storeShelfPageSize,
+    CatalogScope scope = CatalogScope.all,
   }) async {
-    final rows =
-        await _client.rpc(
-              'search_stores',
-              params: {
-                'p_search': null,
-                'p_offset': offset,
-                'p_limit': limit,
-                'p_sort': 'recent_activity',
-              },
-            )
-            as List;
+    final rows = await searchStoreRows(_client, {
+      'p_search': null,
+      'p_offset': offset,
+      'p_limit': limit,
+      'p_sort': 'recent_activity',
+    }, scope);
     final stores = rows
         .whereType<Map<String, dynamic>>()
         .map(StoreModel.fromDirectoryRow)
         .toList();
-    final shelves = await Future.wait(stores.map(_shelfFor));
+    final shelves = await Future.wait(
+      stores.map((store) => _shelfFor(store, scope)),
+    );
     return StoreShelfPage(
       shelves: shelves.whereType<StoreShelf>().toList(),
       nextOffset: offset + rows.length,
@@ -122,7 +125,7 @@ class HomeRepository {
     );
   }
 
-  Future<StoreShelf?> _shelfFor(StoreModel store) async {
+  Future<StoreShelf?> _shelfFor(StoreModel store, CatalogScope scope) async {
     final sellerId = store.userId;
     if (sellerId == null) return null;
     try {
@@ -137,6 +140,7 @@ class HomeRepository {
                   'p_sort': 'created_desc',
                   'p_limit': storeShelfListingCount,
                   'p_offset': 0,
+                  if (scope.codes != null) 'p_card_languages': scope.codes,
                 },
               )
               as List;

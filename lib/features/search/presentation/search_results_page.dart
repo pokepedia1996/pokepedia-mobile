@@ -4,6 +4,8 @@ import 'package:go_router/go_router.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 import '../../../app/router/routes.dart';
+import '../../../core/catalog/tcg_games.dart';
+import '../../../core/catalog/tcg_preference.dart';
 import '../../../core/providers/auth_provider.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../core/theme/app_typography.dart';
@@ -15,6 +17,7 @@ import '../../../shared/widgets/card_list_item.dart';
 import '../../../shared/widgets/app_loader.dart';
 import '../../../shared/widgets/quantity_selector.dart';
 import '../../../shared/widgets/quick_search_field.dart';
+import '../../../shared/widgets/tcg_scope_button.dart';
 import '../../../shared/widgets/transparent_app_bar.dart';
 import '../../portfolio/presentation/widgets/portfolio_toggle.dart';
 import '../../portfolio/usecase/portfolio_counter.dart';
@@ -115,6 +118,10 @@ class SearchResultsPage extends ConsumerWidget {
                       ),
                       const SizedBox(height: 2),
                       _Subtitle(state: state),
+                      const SizedBox(height: 8),
+                      // Which TCGs are searched — web's TCG menu on
+                      // `/search`.
+                      const TcgScopeButton(),
                       // Which shelf the counters below count into.
                       if (signedIn) ...[
                         const SizedBox(height: 8),
@@ -145,8 +152,6 @@ class SearchResultsPage extends ConsumerWidget {
                     onViewModeChanged: notifier.setViewMode,
                     // The query is already in the heading above.
                     showSearch: false,
-                    languages: state.languages,
-                    onLanguagesChanged: notifier.setLanguages,
                   ),
                 ),
               ),
@@ -171,11 +176,17 @@ class SearchResultsPage extends ConsumerWidget {
                           message: state.languages.isEmpty
                               ? "Tidak ada kartu yang cocok dengan '$trimmed'."
                               : "Tidak ada kartu '$trimmed' dalam bahasa "
-                                    '${state.languages.map((l) => l.shortLabel).join(', ')}.',
+                                    '${state.languages.map((l) => l.tcgLabel).join(', ')}.',
+                          // Which catalogs are searched is the TCG
+                          // preference now; widening it to every TCG is
+                          // the way out of an empty result.
                           onRetry: state.languages.isEmpty
                               ? null
-                              : () => notifier.setLanguages(const {}),
-                          retryLabel: 'Semua bahasa',
+                              : () => ref
+                                    .read(tcgPreferenceStoreProvider.notifier)
+                                    .commit(null)
+                                    .catchError((_) {}),
+                          retryLabel: 'Semua TCG',
                         )
                       : _Placeholder(
                           // The query matched; the facets then excluded

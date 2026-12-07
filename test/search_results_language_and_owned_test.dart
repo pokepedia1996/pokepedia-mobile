@@ -12,6 +12,8 @@ import 'package:pokepedia_mobile/shared/models/card_model.dart';
 import 'package:pokepedia_mobile/shared/utils/card_filtering.dart';
 import 'package:pokepedia_mobile/shared/widgets/card_filter_bar.dart';
 
+import 'helpers/tcg_overrides.dart';
+
 const _me = AppUser(id: 'me', email: 'me@example.com');
 
 class _FakeAuth extends AuthNotifier {
@@ -41,6 +43,7 @@ class _FakeSearch implements QuickSearchRepository {
     int limit = QuickSearchRepository.searchBatchSize,
     CardSortOption? sort,
     Set<CardLanguage> languages = const {},
+    bool scoped = false,
   }) async {
     asked.add(languages);
     final langs = languages.isEmpty ? CardLanguage.builtIn : languages;
@@ -82,6 +85,7 @@ void main() {
     expansions = _FakeExpansions();
     final c = ProviderContainer(
       overrides: [
+        ...tcgOverrides(),
         authProvider.overrideWith(_FakeAuth.new),
         quickSearchRepositoryProvider.overrideWithValue(search),
         expansionsRepositoryProvider.overrideWithValue(expansions),
@@ -153,9 +157,11 @@ void main() {
 
   Widget bar({
     Set<CardLanguage> languages = const {},
+    bool scoped = false,
     ValueChanged<Set<CardLanguage>>? onLanguagesChanged,
   }) => ProviderScope(
     overrides: [
+      ...tcgOverrides(),
       catalogLanguagesProvider.overrideWith(
         (ref) async => CardLanguage.builtIn,
       ),

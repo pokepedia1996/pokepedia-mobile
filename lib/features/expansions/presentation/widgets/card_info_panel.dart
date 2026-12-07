@@ -9,6 +9,7 @@ import '../../../../shared/models/pokemon_type.dart';
 import '../../../../shared/widgets/card_language_badge.dart';
 import '../../../../shared/widgets/type_icon.dart';
 import 'card_details_section.dart';
+import 'game_card_attributes.dart';
 
 /// Ports the right-hand info column of `components/card/card-detail.tsx` —
 /// everything the web renders between the card's badges and its illustrator
@@ -31,7 +32,10 @@ class _CardInfoPanelState extends State<CardInfoPanel> {
   Widget build(BuildContext context) {
     final card = widget.card;
     final d = card.details;
-    final isPokemon = card.category == CardCategory.pokemon;
+    // A Pokémon card of the Pokémon category: another TCG's cards parse to
+    // that category by default, and have no HP or types to show.
+    final isPokemon =
+        card.isPokemonGame && card.category == CardCategory.pokemon;
     final colors = context.appColors;
 
     return Column(
@@ -44,6 +48,7 @@ class _CardInfoPanelState extends State<CardInfoPanel> {
             if (_typeFamilyLabel(card) != null)
               _TypeFamilyChip(label: _typeFamilyLabel(card)!, card: card),
             const Spacer(),
+            if (!card.isPokemonGame) GameCardSummaryStat(card: card),
             if (isPokemon) ...[
               Text(
                 'HP ${d.hp ?? '-'}',
@@ -250,6 +255,11 @@ class _CardInfoPanelState extends State<CardInfoPanel> {
   /// The single "what kind of card is this" chip web puts next to the
   /// language badge: the Trainer subtype, "Energy", or the evolution stage.
   String? _typeFamilyLabel(CardModel card) {
+    // Another TCG's own card type ("Character", "Unit"), as stored.
+    if (!card.isPokemonGame) {
+      final raw = card.categoryRaw?.trim();
+      return raw == null || raw.isEmpty ? null : raw;
+    }
     switch (card.category) {
       case CardCategory.trainer:
         return card.details.trainerSubtype?.labelId;

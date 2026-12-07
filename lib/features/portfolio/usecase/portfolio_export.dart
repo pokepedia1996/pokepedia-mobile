@@ -1,3 +1,4 @@
+import '../../../core/catalog/tcg_games.dart';
 import '../../../shared/utils/collector_number.dart';
 import '../../../shared/utils/csv_export.dart';
 import '../../../shared/utils/variant_label.dart';
@@ -48,7 +49,9 @@ String portfolioCsv(List<PortfolioExportRow> rows) {
         csvText(r.portfolio),
         csvText(r.card.name),
         csvText(formatCardVariant(r.variantKey ?? r.card.variant) ?? ''),
-        r.card.language.shortLabel,
+        // "ID" for Pokémon as before; "Marvel ID" for another TCG, whose
+        // code alone would read as a Pokémon print.
+        csvText(r.card.language.chipLabel),
         csvText(r.card.expansionCode.toUpperCase()),
         csvText(stripCardNumberSuffix(r.card.collectorNumber)),
         csvText(r.card.rarity ?? ''),

@@ -2,6 +2,8 @@ import 'dart:async';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../../core/catalog/catalog_filter_repository.dart';
+import '../../../core/catalog/tcg_preference.dart';
 import '../../../core/providers/catalog_language_provider.dart';
 import '../../../core/providers/supabase_provider.dart';
 import '../../../shared/models/card_model.dart';
@@ -75,9 +77,9 @@ class FullSearchState {
   /// Grid or list. Presentation only — it never re-queries.
   final CardViewMode viewMode;
 
-  /// Which print languages to search, empty for all. Re-queries, as [sort]
-  /// does: web sends it as `p_languages`, and narrowing a fetched page
-  /// instead would hide matches that sit past it.
+  /// Which catalogs to search, empty for all: the TCG preference's, set
+  /// when the results open. Re-queries, as [sort] does: narrowing a fetched
+  /// page instead would hide matches that sit past it.
   final Set<CardLanguage> languages;
 
   FullSearchState copyWith({
@@ -114,6 +116,10 @@ class FullSearchNotifier
     if (query.trim().length < QuickSearchRepository.minQueryLength) {
       return const FullSearchState(loading: false);
     }
+    // The TCG preference picks which catalogs to search, as web's `/search`
+    // does; a change there starts the results over.
+    final scope = ref.watch(catalogScopeProvider);
+    if (scope == null) return const FullSearchState();
     Future.microtask(_loadFirstPage);
     // The counters answer for whichever portfolio the switcher names.
     // Deferred so the collection id derived from the switch has caught up —
@@ -123,7 +129,22 @@ class FullSearchNotifier
       (_, __) => Future.microtask(_refreshOwned),
     );
     ref.onDispose(() => _disposed = true);
-    return const FullSearchState();
+    return FullSearchState(
+      languages: {
+        for (final code in scope.codes ?? const <String>[])
+          CardLanguage.fromRaw(code),
+      },
+    );
+  }
+
+  /// Whether to search through `search_catalog_cards_scoped`, which knows
+  /// every TCG, rather than `search_cards_fuzzy`.
+  Future<bool> _scoped() async {
+    try {
+      return await ref.read(gameFiltersSupportedProvider.future);
+    } catch (_) {
+      return false;
+    }
   }
 
   Future<void> _loadFirstPage() async {
@@ -137,7 +158,12 @@ class FullSearchNotifier
     try {
       final page = await ref
           .read(quickSearchRepositoryProvider)
-          .searchAll(arg, sort: sort, languages: languages);
+          .searchAll(
+            arg,
+            sort: sort,
+            languages: languages,
+            scoped: await _scoped(),
+          );
       final cards = await _withOwned(page.cards);
       // A newer language or sort request started while this one was out;
       // its answer is the one that counts.
@@ -238,6 +264,7 @@ class FullSearchNotifier
             offset: state.cards.length,
             sort: state.sort,
             languages: state.languages,
+            scoped: await _scoped(),
           );
       final more = await _withOwned(page.cards);
       state = state.copyWith(

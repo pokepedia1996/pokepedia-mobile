@@ -15,13 +15,16 @@ import 'package:pokepedia_mobile/shared/models/card_model.dart';
 import 'package:pokepedia_mobile/shared/models/listing_model.dart';
 import 'package:pokepedia_mobile/shared/models/pack_model.dart';
 import 'package:pokepedia_mobile/shared/models/store_model.dart';
+import 'package:pokepedia_mobile/core/catalog/tcg_preference.dart';
+
+import 'helpers/tcg_overrides.dart';
 
 /// Beranda's browsing sections: the banners, the newest sets with the
 /// collection's progress through them, and the store shelves that load as
 /// the page is scrolled.
 Widget _app(Widget child, {List<Override> overrides = const []}) =>
     ProviderScope(
-      overrides: overrides,
+      overrides: [...tcgOverrides(), ...overrides],
       child: MaterialApp(
         theme: AppTheme.light,
         home: Scaffold(body: SingleChildScrollView(child: child)),
@@ -95,6 +98,7 @@ class _FakeHomeRepository implements HomeRepository {
   Future<StoreShelfPage> fetchStoreShelves({
     int offset = 0,
     int limit = 4,
+    CatalogScope scope = CatalogScope.all,
   }) async {
     offsets.add(offset);
     if (failNext) {
@@ -137,6 +141,7 @@ void main() {
         _app(
           const LatestReleasesSection(),
           overrides: [
+            ...tcgOverrides(),
             latestReleasesProvider.overrideWith((ref) async => [_pack]),
             latestReleaseOwnedProvider.overrideWith((ref) async => {'ma6': 1}),
           ],
@@ -197,7 +202,10 @@ void main() {
         StoreShelfPage(shelves: [_shelf('B')], nextOffset: 6, hasMore: false),
       ]);
       final container = ProviderContainer(
-        overrides: [homeRepositoryProvider.overrideWithValue(repo)],
+        overrides: [
+          ...tcgOverrides(),
+          homeRepositoryProvider.overrideWithValue(repo),
+        ],
       );
       addTearDown(container.dispose);
 
@@ -219,7 +227,10 @@ void main() {
         StoreShelfPage(shelves: [_shelf('B')], nextOffset: 8, hasMore: true),
       ]);
       final container = ProviderContainer(
-        overrides: [homeRepositoryProvider.overrideWithValue(repo)],
+        overrides: [
+          ...tcgOverrides(),
+          homeRepositoryProvider.overrideWithValue(repo),
+        ],
       );
       addTearDown(container.dispose);
 
@@ -252,7 +263,10 @@ void main() {
       await tester.pumpWidget(
         _app(
           const StoreShelvesSection(),
-          overrides: [homeRepositoryProvider.overrideWithValue(repo)],
+          overrides: [
+            ...tcgOverrides(),
+            homeRepositoryProvider.overrideWithValue(repo),
+          ],
         ),
       );
       expect(find.text('Memuat toko lainnya...'), findsOneWidget);

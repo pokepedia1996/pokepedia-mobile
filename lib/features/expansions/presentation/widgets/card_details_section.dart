@@ -12,6 +12,7 @@ import '../../../../shared/widgets/app_loader.dart';
 import '../../../../shared/widgets/type_icon.dart';
 import '../../usecase/expansions_notifier.dart';
 import '../../../../shared/widgets/app_network_image.dart';
+import 'game_card_attributes.dart';
 
 /// A small rounded label pill — rarity, category, evolution stage, etc.
 class CardInfoChip extends StatelessWidget {
@@ -131,6 +132,8 @@ class CardDetailsSection extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    // Another TCG's card: its own stats, not Pokémon's sections.
+    if (!card.isPokemonGame) return GameCardAttributes(card: card);
     switch (card.category) {
       case CardCategory.pokemon:
         return PokemonDetailsCard(card: card);

@@ -7,6 +7,7 @@ import 'package:go_router/go_router.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 import '../../../app/router/routes.dart';
+import '../../../core/catalog/catalog_filter_repository.dart';
 import '../../../core/providers/auth_provider.dart';
 import '../../../core/theme/app_radius.dart';
 import '../../../core/theme/app_theme.dart';
@@ -19,6 +20,7 @@ import '../../../shared/widgets/app_top_bar.dart';
 import '../../expansions/presentation/expansions_page.dart';
 import '../../../shared/widgets/card_grid_item.dart';
 import '../../../shared/widgets/catalog_language_toggle.dart';
+import '../../../shared/widgets/tcg_scope_button.dart';
 import '../../../shared/widgets/app_loader.dart';
 import '../../../shared/widgets/pokeball_icon.dart';
 import '../../../shared/widgets/quantity_selector.dart';
@@ -28,6 +30,7 @@ import '../../portfolio/usecase/portfolio_counter.dart';
 import '../repository/models/advanced_search_query.dart';
 import '../repository/search_repository.dart';
 import '../usecase/search_notifier.dart';
+import 'widgets/game_search_filters.dart';
 import 'widgets/search_filter_controls.dart';
 
 /// Ports `app/advanced-search/advanced-search-client.tsx` — the always-open
@@ -97,6 +100,10 @@ class _AdvancedSearchPageState extends ConsumerState<AdvancedSearchPage> {
     final state = ref.watch(searchNotifierProvider);
     final notifier = ref.read(searchNotifierProvider.notifier);
     final optionsAsync = ref.watch(searchFilterOptionsProvider);
+    // The multi-TCG form where the server configures each game's filters,
+    // the Pokémon form where it doesn't yet.
+    final multiGame =
+        ref.watch(gameFiltersSupportedProvider).valueOrNull ?? false;
     final colors = context.appColors;
 
     return Scaffold(
@@ -194,6 +201,7 @@ class _AdvancedSearchPageState extends ConsumerState<AdvancedSearchPage> {
                                 state: state,
                                 notifier: notifier,
                                 optionsAsync: optionsAsync,
+                                multiGame: multiGame,
                                 onClose: () =>
                                     setState(() => _filtersOpen = false),
                                 onApplied: () =>
@@ -448,11 +456,16 @@ class _FilterPanel extends StatelessWidget {
     required this.optionsAsync,
     required this.onClose,
     required this.onApplied,
+    this.multiGame = false,
   });
 
   final SearchState state;
   final SearchNotifier notifier;
   final AsyncValue<SearchFilterOptions> optionsAsync;
+
+  /// Whether to show the multi-TCG form, scoped by the TCG preference, in
+  /// place of the Pokémon one scoped by the catalog toggle.
+  final bool multiGame;
   final VoidCallback onClose;
   final VoidCallback onApplied;
 
@@ -507,20 +520,30 @@ class _FilterPanel extends StatelessWidget {
                   Row(
                     children: [
                       Text(
-                        'Bahasa',
+                        multiGame ? 'TCG' : 'Bahasa',
                         style: AppTypography.bodySmSemibold(colors.onSurface),
                       ),
                       const Spacer(),
-                      const CatalogLanguageToggle(),
+                      if (multiGame)
+                        const TcgScopeButton()
+                      else
+                        const CatalogLanguageToggle(pokemonOnly: true),
                     ],
                   ),
                   const SizedBox(height: 12),
-                  _FilterForm(
-                    state: state,
-                    notifier: notifier,
-                    optionsAsync: optionsAsync,
-                    onSubmitted: onApplied,
-                  ),
+                  if (multiGame)
+                    GameSearchFilterForm(
+                      state: state,
+                      notifier: notifier,
+                      onSubmitted: onApplied,
+                    )
+                  else
+                    _FilterForm(
+                      state: state,
+                      notifier: notifier,
+                      optionsAsync: optionsAsync,
+                      onSubmitted: onApplied,
+                    ),
                 ],
               ),
             ),
@@ -972,11 +995,19 @@ class HpRangeField extends StatelessWidget {
     required this.min,
     required this.max,
     required this.onChanged,
+    this.label = 'HP',
+    this.minHint = 'Min: 30',
+    this.maxHint = 'Max: 370',
   });
 
   final int? min;
   final int? max;
   final void Function(int? min, int? max) onChanged;
+
+  /// The tab on the left; another game's range field names its own stat.
+  final String label;
+  final String minHint;
+  final String maxHint;
 
   @override
   Widget build(BuildContext context) {
@@ -1002,13 +1033,13 @@ class HpRangeField extends StatelessWidget {
             padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 10),
             color: colors.secondary,
             child: Text(
-              'HP',
+              label,
               style: AppTypography.captionSemibold(context.mutedForeground),
             ),
           ),
           Expanded(
             child: _BareNumberField(
-              hint: 'Min: 30',
+              hint: minHint,
               value: min,
               onChanged: (v) => onChanged(v, max),
             ),
@@ -1016,7 +1047,7 @@ class HpRangeField extends StatelessWidget {
           Text('-', style: AppTypography.caption(context.mutedForeground)),
           Expanded(
             child: _BareNumberField(
-              hint: 'Max: 370',
+              hint: maxHint,
               value: max,
               onChanged: (v) => onChanged(min, v),
             ),

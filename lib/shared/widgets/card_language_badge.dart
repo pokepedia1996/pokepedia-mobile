@@ -1,10 +1,11 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_svg/flutter_svg.dart';
 
-import '../../core/config/app_config.dart';
+import '../../core/catalog/tcg_games.dart';
 import '../../core/theme/app_theme.dart';
 import '../../core/theme/app_typography.dart';
 import '../models/card_model.dart';
+import 'app_network_image.dart';
 
 /// Ports web's `CardLanguageBadge` — the flag marking which language's print
 /// a card is.
@@ -57,7 +58,29 @@ class CardLanguageBadge extends StatelessWidget {
         semanticsLabel: language.labelId,
       );
     }
-    final remote = _remoteUrl(language.iconUrl);
+    // Another game's catalog is marked by the game's logo, not a flag —
+    // web's `TcgIcon`. Its `icon_url` is that logo already when the server
+    // has one; the logo this build knows is the fallback.
+    if (!language.isPokemon) {
+      final logo = _isSvg(language.iconUrl)
+          ? TcgGame.logoUrl(language.game)
+          : TcgGame.resolveWebUrl(language.iconUrl) ??
+                TcgGame.logoUrl(language.game);
+      if (logo == null) return _code(context);
+      return ColoredBox(
+        color: Colors.white,
+        child: Padding(
+          padding: EdgeInsets.all(size * 0.1),
+          child: cachedNetworkImage(
+            logo,
+            fit: BoxFit.contain,
+            semanticLabel: language.tcgLabel,
+            errorBuilder: (context, _, __) => _code(context),
+          ),
+        ),
+      );
+    }
+    final remote = TcgGame.resolveWebUrl(language.iconUrl);
     if (remote != null) {
       return SvgPicture.network(
         remote,
@@ -84,12 +107,6 @@ class CardLanguageBadge extends StatelessWidget {
     ),
   );
 
-  /// A path on the web (`/flags/cn.svg`) as a full URL; a full URL as is.
-  static String? _remoteUrl(String? iconUrl) {
-    final value = iconUrl?.trim();
-    if (value == null || value.isEmpty) return null;
-    if (value.startsWith('https://')) return value;
-    if (!value.startsWith('/')) return null;
-    return '${AppConfig.appUrl.replaceFirst(RegExp(r'/+$'), '')}$value';
-  }
+  static bool _isSvg(String? url) =>
+      url != null && url.toLowerCase().split('?').first.endsWith('.svg');
 }
