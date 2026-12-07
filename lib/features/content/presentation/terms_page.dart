@@ -83,7 +83,7 @@ class _TermsPageState extends State<TermsPage> {
                       SimpleMarkdown(data: markdown),
                       const SizedBox(height: 24),
                       Text(
-                        'Versi lengkap juga tersedia di pokepedia.id.',
+                        'Versi lengkap juga tersedia di Toplo.',
                         style: AppTypography.caption(context.mutedForeground),
                       ),
                     ],

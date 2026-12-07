@@ -1148,55 +1148,60 @@ class _PreferencesPanelState extends ConsumerState<_PreferencesPanel> {
           style: AppTypography.bodySm(context.mutedForeground),
         ),
       ),
-      data: (defaults) => ListView(
+      // A Column: the panel sits in the page's sliver scroll, where a nested
+      // ListView has unbounded height and paints nothing.
+      data: (defaults) => Padding(
         padding: const EdgeInsets.fromLTRB(16, 4, 16, 32),
-        children: [
-          Container(
-            decoration: BoxDecoration(
-              border: Border.all(color: context.borderColor),
-              borderRadius: BorderRadius.circular(AppRadius.lg),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Container(
+              decoration: BoxDecoration(
+                border: Border.all(color: context.borderColor),
+                borderRadius: BorderRadius.circular(AppRadius.lg),
+              ),
+              child: Column(
+                children: [
+                  SwitchListTile.adaptive(
+                    value: defaults.autoRelist,
+                    onChanged: _saving
+                        ? null
+                        : (v) => _save(defaults.copyWith(autoRelist: v)),
+                    title: Text(
+                      'Otomatis Perpanjang',
+                      style: AppTypography.bodySemibold(colors.onSurface),
+                    ),
+                    subtitle: Text(
+                      'Pasang ulang otomatis saat listing kedaluwarsa.',
+                      style: AppTypography.bodySm(context.mutedForeground),
+                    ),
+                  ),
+                  Divider(height: 1, color: context.borderColor),
+                  SwitchListTile.adaptive(
+                    value: defaults.acceptsOffers,
+                    onChanged: _saving
+                        ? null
+                        : (v) => _save(defaults.copyWith(acceptsOffers: v)),
+                    title: Text(
+                      'Terima tawaran',
+                      style: AppTypography.bodySemibold(colors.onSurface),
+                    ),
+                    subtitle: Text(
+                      'Pembeli bisa mengajukan harga di listing barumu.',
+                      style: AppTypography.bodySm(context.mutedForeground),
+                    ),
+                  ),
+                ],
+              ),
             ),
-            child: Column(
-              children: [
-                SwitchListTile.adaptive(
-                  value: defaults.autoRelist,
-                  onChanged: _saving
-                      ? null
-                      : (v) => _save(defaults.copyWith(autoRelist: v)),
-                  title: Text(
-                    'Otomatis Perpanjang',
-                    style: AppTypography.bodySemibold(colors.onSurface),
-                  ),
-                  subtitle: Text(
-                    'Pasang ulang otomatis saat listing kedaluwarsa.',
-                    style: AppTypography.bodySm(context.mutedForeground),
-                  ),
-                ),
-                Divider(height: 1, color: context.borderColor),
-                SwitchListTile.adaptive(
-                  value: defaults.acceptsOffers,
-                  onChanged: _saving
-                      ? null
-                      : (v) => _save(defaults.copyWith(acceptsOffers: v)),
-                  title: Text(
-                    'Terima tawaran',
-                    style: AppTypography.bodySemibold(colors.onSurface),
-                  ),
-                  subtitle: Text(
-                    'Pembeli bisa mengajukan harga di listing barumu.',
-                    style: AppTypography.bodySm(context.mutedForeground),
-                  ),
-                ),
-              ],
+            const SizedBox(height: 8),
+            Text(
+              'Berlaku untuk listing yang kamu buat setelah ini. Listing yang '
+              'sudah ada bisa diubah satu per satu di tab Aktif.',
+              style: AppTypography.caption(context.mutedForeground),
             ),
-          ),
-          const SizedBox(height: 8),
-          Text(
-            'Berlaku untuk listing yang kamu buat setelah ini. Listing yang '
-            'sudah ada bisa diubah satu per satu di tab Aktif.',
-            style: AppTypography.caption(context.mutedForeground),
-          ),
-        ],
+          ],
+        ),
       ),
     );
   }
