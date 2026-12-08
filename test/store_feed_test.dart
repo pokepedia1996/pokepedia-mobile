@@ -1,11 +1,14 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:pokepedia_mobile/features/market/repository/market_repository.dart';
+import 'package:pokepedia_mobile/features/market/usecase/market_filters.dart';
 import 'package:pokepedia_mobile/features/market/usecase/market_notifier.dart';
 import 'package:pokepedia_mobile/shared/models/card_condition.dart';
 import 'package:pokepedia_mobile/shared/models/card_model.dart';
 import 'package:pokepedia_mobile/shared/models/listing_model.dart';
 import 'package:pokepedia_mobile/core/catalog/tcg_preference.dart';
+
+import 'helpers/tcg_overrides.dart';
 
 /// A storefront used to load its 100 newest listings and search inside
 /// them, so a shop with 2,000 answered "spinarak" with "Tidak ada kartu yang
@@ -39,6 +42,7 @@ ListingModel _listing(int i, String name) => ListingModel(
 class _FakeMarket implements MarketRepository {
   final asked = <({String? search, String side, int offset})>[];
   final askedFilters = <MarketFilters>[];
+  final askedScopes = <CatalogScope>[];
 
   late final shop = [
     for (var i = 0; i < 2160; i++) _listing(i, 'Kartu $i'),
@@ -58,6 +62,7 @@ class _FakeMarket implements MarketRepository {
   }) async {
     asked.add((search: search, side: side, offset: offset));
     askedFilters.add(filters);
+    askedScopes.add(scope);
     final needle = (search ?? '').toLowerCase();
     final matches = [
       for (final l in shop)
@@ -103,6 +108,27 @@ void main() {
     }
     return c.read(storeFeedProvider(k));
   }
+
+  test('the whole shop, whatever TCG the market is narrowed to', () async {
+    market = _FakeMarket();
+    final c = ProviderContainer(
+      overrides: [
+        ...tcgOverrides(preference: const ['mv-id']),
+        marketRepositoryProvider.overrideWithValue(market),
+      ],
+    );
+    addTearDown(c.dispose);
+    final pokemonRarity = const MarketFilters().withGroup(
+      CardLanguage.pokemonGame,
+      const MarketGameGroup(rarities: {'SAR'}),
+    );
+    await settle(c, key(filters: pokemonRarity));
+
+    expect(market.askedScopes.single, CatalogScope.all);
+    // A Pokémon filter set on the storefront stays, though the market only
+    // shows Marvel.
+    expect(market.askedFilters.single, pokemonRarity);
+  });
 
   test('finds a card well past the newest hundred', () async {
     final c = container();

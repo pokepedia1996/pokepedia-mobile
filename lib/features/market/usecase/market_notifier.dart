@@ -1,6 +1,7 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/catalog/tcg_preference.dart';
+import '../../../core/providers/catalog_language_provider.dart';
 import '../../../core/providers/auth_provider.dart';
 import '../../../core/providers/supabase_provider.dart';
 import '../../../shared/models/card_model.dart';
@@ -474,15 +475,11 @@ class StoreFeedNotifier
   /// A page that answers after its key has been replaced is dropped.
   int _generation = 0;
 
-  /// The TCG preference, which narrows a store's listings as it does the
-  /// market's.
-  CatalogScope _scope = CatalogScope.all;
-
+  /// A storefront shows the whole shop, every TCG's listings, whatever the
+  /// TCG preference narrows the market to: "Cari dari 344 listing" over a
+  /// grid of one Marvel pack read as a shop with nothing else in it.
   @override
   StoreFeedState build(StoreFeedKey key) {
-    final scope = ref.watch(catalogScopeProvider);
-    if (scope == null) return const StoreFeedState();
-    _scope = scope;
     Future.microtask(_loadFirst);
     return const StoreFeedState();
   }
@@ -542,8 +539,8 @@ class StoreFeedNotifier
         sellerUserId: arg.sellerUserId,
         side: arg.side,
         search: arg.search,
-        filters: scopedMarketFilters(ref, arg.filters),
-        scope: _scope,
+        filters: arg.filters,
+        scope: CatalogScope.all,
         sort: arg.sort,
         offset: offset,
       );
@@ -558,22 +555,20 @@ final storeFeedProvider =
 
 /// What a storefront's listings on one side hold, for its filter sheet —
 /// the store's own counts, not the whole market's, per game as on the
-/// market.
+/// market. Every TCG's, as the storefront's grid is.
 final storeFacetsProvider = FutureProvider.autoDispose
     .family<
       MarketFacets,
       ({String sellerUserId, String side, MarketFilters filters, String search})
     >((ref, key) async {
-      final scope = await watchCatalogScope(ref);
-      final view = ref.watch(tcgPreferenceProvider);
+      final catalogs = await ref.watch(catalogLanguagesProvider.future);
       return ref
           .read(marketRepositoryProvider)
           .fetchMarketFacets(
             side: key.side,
             sellerUserId: key.sellerUserId,
-            filters: key.filters.onlyGames(view.games),
+            filters: key.filters,
             search: key.search,
-            scope: scope,
-            catalogs: view.catalogs,
+            catalogs: catalogs,
           );
     });

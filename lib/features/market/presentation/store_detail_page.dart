@@ -213,6 +213,7 @@ class _StoreDetailPageState extends ConsumerState<StoreDetailPage> {
         initialSort: _sort,
         sortOptions: _storeSorts,
         showWishlist: true,
+        everyTcg: true,
         facets: storeFacetsProvider((
           sellerUserId: sellerId,
           side: side,
