@@ -10,8 +10,8 @@ import '../../repository/models/portfolio_value.dart';
 /// How much of the portfolio each game holds: a bar cut into one slice per
 /// game, then a legend naming each with its share — "Pokémon 68%".
 ///
-/// Shows nothing for a portfolio of one game, where the bar would be a
-/// single stripe saying 100%.
+/// A portfolio of one priced game still shows: one stripe, "Pokémon 100%".
+/// Nothing only when no holding has a price.
 class PortfolioGameSplit extends StatelessWidget {
   const PortfolioGameSplit({super.key, required this.shares});
 
@@ -19,13 +19,17 @@ class PortfolioGameSplit extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    if (shares.length < 2) return const SizedBox.shrink();
+    if (shares.isEmpty) return const SizedBox.shrink();
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         SizedBox(
           height: 6,
           child: Row(
+            // A slice is an empty DecoratedBox, which takes the smallest
+            // height it is allowed: without stretch that is 0 and the bar
+            // draws nothing.
+            crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
               for (final (i, share) in shares.indexed) ...[
                 if (i > 0) const SizedBox(width: 2),

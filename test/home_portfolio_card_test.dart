@@ -220,6 +220,18 @@ void main() {
       expect(find.text('21%'), findsOneWidget);
       expect(find.text('11%'), findsOneWidget);
       expect(find.byType(GameMark), findsNWidgets(3));
+      // Three slices, each drawn at the bar's 6px height.
+      for (final box in tester.widgetList<DecoratedBox>(
+        find.descendant(
+          of: find.byType(PortfolioGameSplit),
+          matching: find.byType(DecoratedBox),
+        ),
+      )) {
+        if ((box.decoration as BoxDecoration).borderRadius ==
+            BorderRadius.circular(3)) {
+          expect(tester.getSize(find.byWidget(box)).height, 6);
+        }
+      }
       // Legend in the bar's order, read left to right and then down — the
       // test font is wider than Urbanist, so here it wraps.
       final at = [
@@ -236,10 +248,34 @@ void main() {
       }
     });
 
-    testWidgets('one game, no split', (tester) async {
-      await _pump(tester);
+    testWidgets('one priced game still shows, at 100%', (tester) async {
+      await _pump(
+        tester,
+        holdings: [
+          _holding('Mega Charizard X ex', 2600000),
+          // Unpriced: no slice for Riftbound.
+          _holding('Lux', 0, language: _riftbound),
+        ],
+      );
+      expect(find.byType(GameMark), findsOneWidget);
+      expect(find.text('Pokémon'), findsOneWidget);
+      expect(find.text('100%'), findsOneWidget);
+      expect(find.text('Riftbound'), findsNothing);
+
+      // The bar itself is drawn, not just its legend: one full-width,
+      // 6px-tall slice.
+      final slice = find.descendant(
+        of: find.byType(PortfolioGameSplit),
+        matching: find.byType(DecoratedBox),
+      );
+      final size = tester.getSize(slice.first);
+      expect(size.height, 6);
+      expect(size.width, tester.getSize(find.byType(PortfolioGameSplit)).width);
+    });
+
+    testWidgets('nothing priced, no bar', (tester) async {
+      await _pump(tester, holdings: [_holding('Lux', 0, language: _riftbound)]);
       expect(find.byType(GameMark), findsNothing);
-      expect(find.text('100%'), findsNothing);
     });
   });
 }

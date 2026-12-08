@@ -4,6 +4,7 @@ import '../../../shared/models/card_condition.dart';
 import '../../../shared/models/card_model.dart';
 import '../../../shared/models/listing_model.dart';
 import '../../../shared/models/pack_model.dart';
+import '../../../shared/utils/card_pricing.dart';
 import '../../../shared/utils/collector_number.dart';
 import '../../../shared/utils/primary_collection.dart';
 import '../../seller/repository/models/my_reliability.dart';
@@ -86,6 +87,32 @@ class ExpansionsRepository {
     ];
   }
 
+  /// The [limit] newest expansions across every catalog in [languages],
+  /// newest release first — Beranda's "Jelajahi Rilis Terbaru", which shows
+  /// every TCG rather than the one being browsed.
+  Future<List<PackModel>> fetchLatestPacks({
+    required List<String> languages,
+    int limit = 8,
+  }) async {
+    if (languages.isEmpty) return const [];
+    final rows = await _client
+        .from('expansions')
+        .select(_expansionColumns)
+        .inFilter('language', languages)
+        // An undated set is not a new one: last, not first as a descending
+        // sort would otherwise put it.
+        .order('released_at', ascending: false, nullsFirst: false)
+        .order('sort_order', ascending: false)
+        // Spare rows for the empty Riftbound sets dropped below.
+        .limit(limit * 3);
+    return [
+      for (final row in rows)
+        if (row['language'] != 'rb-en' ||
+            ((row['total_cards'] as num?) ?? 0) > 0)
+          PackModel.fromRow(row),
+    ].take(limit).toList();
+  }
+
   Future<List<SeriesGroup>> fetchSeriesGroups({String language = 'id'}) async {
     final packs = await fetchPacks(language: language);
     final bySeries = <String, List<PackModel>>{};
@@ -139,6 +166,25 @@ class ExpansionsRepository {
       (a, b) => compareCollectorNumber(a.collectorNumber, b.collectorNumber),
     );
     return cards;
+  }
+
+  /// The cards with these [ids], priced, in the order given — Beranda's
+  /// "Baru dilihat". An id with no card behind it any more is left out.
+  Future<List<CardModel>> fetchCardsByIds(List<int> ids) async {
+    if (ids.isEmpty) return const [];
+    final rows = await _client
+        .from('cards')
+        .select(_cardColumns)
+        .inFilter('id', ids);
+    final byId = {
+      for (final row in rows)
+        (row['id'] as num).toInt(): CardModel.fromRow(row),
+    };
+    final ordered = [
+      for (final id in ids)
+        if (byId[id] case final card?) card,
+    ];
+    return priceCards(_client, ordered);
   }
 
   Future<CardModel?> fetchCard(int id) async {

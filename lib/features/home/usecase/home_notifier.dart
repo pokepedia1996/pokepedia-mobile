@@ -34,15 +34,25 @@ final explorePacksProvider = FutureProvider<List<PackModel>>((ref) {
 /// Sets in "Jelajahi Rilis Terbaru".
 const _latestReleaseCount = 8;
 
-/// "Jelajahi Rilis Terbaru": the newest sets in the catalog being browsed,
-/// from the same list the expansions page reads (newest release first).
+/// "Jelajahi Rilis Terbaru": the newest sets of every TCG, newest release
+/// first — not only the catalog being browsed, so a new Riftbound or Marvel
+/// set shows up for a reader browsing Pokémon.
 final latestReleasesProvider = FutureProvider<List<PackModel>>((ref) async {
-  final packs = await ref.watch(explorePacksProvider.future);
-  return packs.take(_latestReleaseCount).toList();
+  final catalogs = await ref.watch(catalogLanguagesProvider.future);
+  return ref
+      .read(expansionsRepositoryProvider)
+      .fetchLatestPacks(
+        languages: [for (final c in catalogs) c.raw],
+        limit: _latestReleaseCount,
+      );
 });
 
+/// The key [latestReleaseOwnedProvider] files a set under. Its catalog as
+/// well as its code: two catalogs can share a set code.
+String latestReleaseKey(PackModel pack) => '${pack.language}/${pack.slug}';
+
 /// How many cards of each latest release the main collection holds, keyed
-/// by slug. Empty when signed out: the cards then show no progress at all,
+/// by [latestReleaseKey]. Empty when signed out: the cards then show no progress at all,
 /// rather than a 0/N that reads as the reader's own.
 final latestReleaseOwnedProvider = FutureProvider<Map<String, int>?>((
   ref,
@@ -56,11 +66,25 @@ final latestReleaseOwnedProvider = FutureProvider<Map<String, int>?>((
     user.id,
   );
   if (collectionId == null) return const {};
-  return ref
-      .read(homeRepositoryProvider)
-      .fetchOwnedCountsByExpansion(
-        collectionId: collectionId,
-        slugs: [for (final pack in packs) pack.slug],
-        language: ref.watch(catalogLanguageProvider).raw,
-      );
+  // One count per catalog: the sets come from several now.
+  final byLanguage = <String, List<String>>{};
+  for (final pack in packs) {
+    byLanguage.putIfAbsent(pack.language, () => []).add(pack.slug);
+  }
+  final repository = ref.read(homeRepositoryProvider);
+  final counts = await Future.wait([
+    for (final MapEntry(key: language, value: slugs) in byLanguage.entries)
+      repository
+          .fetchOwnedCountsByExpansion(
+            collectionId: collectionId,
+            slugs: slugs,
+            language: language,
+          )
+          .then(
+            (owned) => {
+              for (final e in owned.entries) '$language/${e.key}': e.value,
+            },
+          ),
+  ]);
+  return {for (final c in counts) ...c};
 });

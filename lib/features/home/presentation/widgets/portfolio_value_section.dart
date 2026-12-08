@@ -83,7 +83,7 @@ class PortfolioValueSection extends ConsumerWidget {
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
               _Summary(expanded: expanded, hidden: hidden),
-              if (split.length > 1) ...[
+              if (split.isNotEmpty) ...[
                 const SizedBox(height: 14),
                 PortfolioGameSplit(shares: split),
               ],

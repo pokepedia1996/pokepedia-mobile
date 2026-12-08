@@ -12,7 +12,7 @@ import '../../../../shared/models/card_model.dart';
 import '../../../../shared/widgets/card_language_badge.dart';
 import '../../../../shared/widgets/app_network_image.dart';
 
-/// "Pilih TCG": a tile per catalog of every TCG, two to a row — web's
+/// "Pilih TCG": a tile per catalog of every TCG, three to a row — web's
 /// `GameGrid`. A tap switches the catalog being browsed, makes it the only
 /// TCG the preference shows, and opens Pencarian on it.
 ///
@@ -24,6 +24,8 @@ import '../../../../shared/widgets/app_network_image.dart';
 class TcgPickerSection extends ConsumerWidget {
   const TcgPickerSection({super.key});
 
+  static const _columns = 3;
+
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final languages = watchCatalogLanguages(ref);
@@ -33,18 +35,20 @@ class TcgPickerSection extends ConsumerWidget {
       padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 2),
       child: Column(
         children: [
-          for (var i = 0; i < languages.length; i += 2) ...[
-            if (i > 0) const SizedBox(height: 12),
+          for (var i = 0; i < languages.length; i += _columns) ...[
+            if (i > 0) const SizedBox(height: 10),
             Row(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Expanded(child: _TcgTile(language: languages[i])),
-                const SizedBox(width: 10),
-                Expanded(
-                  child: i + 1 < languages.length
-                      ? _TcgTile(language: languages[i + 1])
-                      : const SizedBox.shrink(),
-                ),
+                for (var c = 0; c < _columns; c++) ...[
+                  if (c > 0) const SizedBox(width: 8),
+                  // A short last row keeps its tiles at full-row width.
+                  Expanded(
+                    child: i + c < languages.length
+                        ? _TcgTile(language: languages[i + c])
+                        : const SizedBox.shrink(),
+                  ),
+                ],
               ],
             ),
           ],
@@ -65,19 +69,19 @@ class _TcgTile extends ConsumerWidget {
   static const _logos = {
     'id': (
       'assets/images/tcg/pokemon-id.png',
-      EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+      EdgeInsets.symmetric(horizontal: 8, vertical: 5),
     ),
     'jp': (
       'assets/images/tcg/pokemon-jp.png',
-      EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+      EdgeInsets.symmetric(horizontal: 8, vertical: 5),
     ),
     'en': (
       'assets/images/tcg/pokemon-en.png',
-      EdgeInsets.symmetric(horizontal: 26, vertical: 10),
+      EdgeInsets.symmetric(horizontal: 13, vertical: 6),
     ),
     'cn': (
       'assets/images/tcg/pokemon-cn.png',
-      EdgeInsets.symmetric(horizontal: 16, vertical: 6),
+      EdgeInsets.symmetric(horizontal: 8, vertical: 4),
     ),
   };
 
@@ -111,25 +115,25 @@ class _TcgTile extends ConsumerWidget {
         child: Column(
           children: [
             Container(
-              height: 84,
+              height: 56,
               width: double.infinity,
-              padding: logo?.$2 ?? const EdgeInsets.all(16),
+              padding: logo?.$2 ?? const EdgeInsets.all(8),
               decoration: BoxDecoration(
                 color: palette.surface,
                 border: Border.all(color: palette.border),
-                borderRadius: BorderRadius.circular(16),
+                borderRadius: BorderRadius.circular(12),
               ),
               child: gameLogo != null
                   ? cachedNetworkImage(
                       gameLogo,
                       fit: BoxFit.contain,
                       errorBuilder: (_, __, ___) => Center(
-                        child: CardLanguageBadge(language: language, size: 40),
+                        child: CardLanguageBadge(language: language, size: 28),
                       ),
                     )
                   : logo == null
                   ? Center(
-                      child: CardLanguageBadge(language: language, size: 40),
+                      child: CardLanguageBadge(language: language, size: 28),
                     )
                   : cachedNetworkImage(
                       'https://cdn.pokepedia.id/tcg/logos/pokemon-${language.raw}.png',

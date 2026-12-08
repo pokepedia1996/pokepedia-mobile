@@ -17,6 +17,7 @@ import 'widgets/latest_releases_section.dart';
 import 'widgets/onboarding_shortcuts_section.dart';
 import 'widgets/portfolio_value_section.dart';
 import 'widgets/store_shelves_section.dart';
+import 'widgets/recently_viewed_cards_section.dart';
 import 'widgets/tcg_picker_section.dart';
 
 /// The buyer home tab: what the collection is worth, the banners and the
@@ -83,6 +84,8 @@ class HomePage extends ConsumerWidget {
                           HomeTasksSection(),
                           TcgPickerSection(),
                           _sectionGap,
+                          // Nothing, gap included, until a card is opened.
+                          RecentlyViewedCardsSection(),
                           LatestReleasesSection(),
                           _sectionGap,
                           StoreShelvesSection(),

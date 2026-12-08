@@ -23,6 +23,7 @@ import 'widgets/card_listings_section.dart';
 import 'widgets/card_market_header.dart';
 import 'widgets/market_activity_section.dart';
 import 'widgets/order_book_widget.dart';
+import '../../home/usecase/recently_viewed_cards.dart';
 
 /// Ports `app/expansions/[packSlug]/[cardId]/card-detail-page.tsx` +
 /// `components/card/card-detail.tsx` in the shape the web renders below its
@@ -48,6 +49,29 @@ class CardDetailPage extends ConsumerStatefulWidget {
 }
 
 class _CardDetailPageState extends ConsumerState<CardDetailPage> {
+  @override
+  void initState() {
+    super.initState();
+    // Beranda's "Baru dilihat". After the frame: a provider can't change
+    // while the tree is building.
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted) return;
+      ref.read(recentlyViewedCardIdsProvider.notifier).record(widget.cardId);
+    });
+  }
+
+  @override
+  void didUpdateWidget(CardDetailPage old) {
+    super.didUpdateWidget(old);
+    // The same page reused for another card (a neighbour opened in place).
+    if (old.cardId != widget.cardId) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (!mounted) return;
+        ref.read(recentlyViewedCardIdsProvider.notifier).record(widget.cardId);
+      });
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     final cardAsync = ref.watch(cardDetailProvider(widget.cardId));

@@ -42,13 +42,13 @@ class StoreShelvesState {
 /// The store shelves at the foot of Beranda, a page of stores at a time:
 /// the first with the page, the rest as the reader scrolls to the end.
 class StoreShelvesNotifier extends AsyncNotifier<StoreShelvesState> {
-  /// The TCG preference the shelves were read under.
-  CatalogScope _scope = CatalogScope.all;
+  /// Every TCG's listings, whatever the TCG preference narrows the market
+  /// to: a shelf is a look into the whole shop, as its storefront is, and a
+  /// shop of 344 listings showed one Marvel pack.
+  static const _scope = CatalogScope.all;
 
   @override
   Future<StoreShelvesState> build() async {
-    // A change of TCG preference starts the shelves over.
-    _scope = await watchCatalogScope(ref);
     final page = await ref
         .read(homeRepositoryProvider)
         .fetchStoreShelves(scope: _scope);
