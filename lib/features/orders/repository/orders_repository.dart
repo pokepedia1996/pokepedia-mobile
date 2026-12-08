@@ -1,4 +1,5 @@
 import 'dart:math';
+import '../../../core/utils/image_url.dart';
 
 import 'package:supabase_flutter/supabase_flutter.dart';
 
@@ -297,7 +298,7 @@ class OrdersRepository {
               : artByAskId[item.askOrderId];
           if (art == null) return item;
           return item.withCard(
-            imageUrl: art['image_url'] as String?,
+            imageUrl: proxyImageUrl(art['image_url'] as String?),
             // The snapshot's name is what was shown at checkout; the catalog
             // is what the card is called now. They agree except after a
             // catalog correction, where the newer one is the honest label.

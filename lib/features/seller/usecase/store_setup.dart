@@ -2,6 +2,7 @@ import 'dart:typed_data';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../../shared/utils/id_phone.dart';
 import '../../account/repository/address_repository.dart';
 import '../../account/repository/models/address_model.dart';
 import '../../account/usecase/address_notifier.dart';
@@ -36,6 +37,8 @@ class StoreSetupDraft {
 
   /// The verified number, as the server normalised it (`+62…`).
   String? phone;
+  String? contactName;
+  String? contactPhone;
 
   double? latitude;
   double? longitude;
@@ -61,6 +64,8 @@ class StoreSetupDraft {
   /// which lets anyone set one — so the pickup step starts on it. A pin the
   /// seller has already placed here wins.
   void prefillPickup(StoreProfile profile, AreaCatalog catalog) {
+    contactName ??= profile.contactName;
+    contactPhone ??= profile.contactPhone;
     final lat = profile.pickupLat;
     final lng = profile.pickupLng;
     if (latitude != null || lat == null || lng == null) return;
@@ -183,13 +188,22 @@ class StoreSetupController {
       );
     }
 
+    final name = (draft.contactName ?? draft.username).trim();
+    final digits = idPhoneLocalDigits(draft.contactPhone ?? phone);
+    if (name.isEmpty || !isIdMobileLocal(digits)) {
+      return (
+        error: 'Isi nama dan nomor HP kontak yang valid.',
+        warnings: <String>[],
+      );
+    }
+    final contactPhone = '+62$digits';
     final repo = ref.read(storeProfileRepositoryProvider);
     final error = await repo.openStore(
       storeName: draft.storeName,
       storeSlug: storeSlugFor(draft.storeName, draft.username),
       pickup: PickupAddress(
-        contactName: draft.username,
-        contactPhone: phone,
+        contactName: name,
+        contactPhone: contactPhone,
         provinceId: province.code,
         provinceName: province.name,
         cityId: city.code,
@@ -227,8 +241,10 @@ class StoreSetupController {
           .read(addressRepositoryProvider)
           .createAddress(
             label: 'Rumah',
-            contactName: draft.username,
-            contactPhone: phone,
+            latitude: draft.latitude,
+            longitude: draft.longitude,
+            contactName: name,
+            contactPhone: contactPhone,
             province: province,
             city: city,
             district: district,

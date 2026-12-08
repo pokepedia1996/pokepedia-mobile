@@ -272,82 +272,63 @@ class _SortFilterBar extends ConsumerWidget {
     return Padding(
       padding: const EdgeInsets.fromLTRB(16, 8, 16, 0),
 
-      // Sized to their labels rather than each taking a share of the
-      // screen: controls that read as chips, not as full-width actions
-      // competing with the grid below them. The TCG menu sits on the left,
-      // sort and filter on the right, and those two give way (their labels
-      // ellipsize) before anything overflows a narrow phone.
-      child: Row(
-        children: [
-          // Which TCGs the feed holds — web's TCG menu beside the feed.
-          const TcgScopeButton(),
-          const SizedBox(width: 8),
-          Expanded(
-            child: Row(
-              mainAxisAlignment: MainAxisAlignment.end,
-              children: [
-                Flexible(
-                  child: OutlinedButton.icon(
-                    onPressed: () =>
-                        showListingSheet(context, const _SortSheet()),
-                    style: _railButton(),
-                    icon: const Icon(LucideIcons.arrowUpDown, size: 15),
-                    label: Text(
-                      sort.labelId,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                    ),
-                  ),
-                ),
-
-                const SizedBox(width: 8),
-                Flexible(
-                  child: OutlinedButton.icon(
-                    onPressed: () {
-                      ref.invalidate(marketFacetSnapshotsProvider);
-                      showListingSheet(
-                        context,
-                        ListingFilterSheet(
-                          initial: ref.read(marketFiltersProvider),
-                          facets: marketFacetsProvider,
-                          approximateCounts: true,
-                          showWishlist: true,
-                          onApply: (next, _) {
-                            // An unchanged "Terapkan" keeps the feed as it is.
-                            if (next != ref.read(marketFiltersProvider)) {
-                              ref.read(marketFiltersProvider.notifier).state =
-                                  next;
-                            }
-                          },
-                        ),
-                      );
-                    },
-                    style: filters.activeCount > 0
-                        ? _railButton().copyWith(
-                            foregroundColor: WidgetStatePropertyAll(
-                              colors.primary,
-                            ),
-                            side: WidgetStatePropertyAll(
-                              BorderSide(
-                                color: colors.primary.withValues(alpha: 0.4),
-                              ),
-                            ),
-                          )
-                        : _railButton(),
-                    icon: const Icon(LucideIcons.listFilter, size: 15),
-                    label: Text(
-                      filters.activeCount > 0
-                          ? 'Filter (${filters.activeCount})'
-                          : 'Filter',
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                    ),
-                  ),
-                ),
-              ],
+      child: SingleChildScrollView(
+        scrollDirection: Axis.horizontal,
+        child: Row(
+          children: [
+            OutlinedButton.icon(
+              onPressed: () => showListingSheet(context, const _SortSheet()),
+              style: _railButton(),
+              icon: const Icon(LucideIcons.arrowUpDown, size: 15),
+              label: Text(
+                sort.labelId,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+              ),
             ),
-          ),
-        ],
+            const SizedBox(width: 8),
+            OutlinedButton.icon(
+              onPressed: () {
+                ref.invalidate(marketFacetSnapshotsProvider);
+                showListingSheet(
+                  context,
+                  ListingFilterSheet(
+                    initial: ref.read(marketFiltersProvider),
+                    facets: marketFacetsProvider,
+                    approximateCounts: true,
+                    showWishlist: true,
+                    onApply: (next, _) {
+                      // An unchanged "Terapkan" keeps the feed as it is.
+                      if (next != ref.read(marketFiltersProvider)) {
+                        ref.read(marketFiltersProvider.notifier).state = next;
+                      }
+                    },
+                  ),
+                );
+              },
+              style: filters.activeCount > 0
+                  ? _railButton().copyWith(
+                      foregroundColor: WidgetStatePropertyAll(colors.primary),
+                      side: WidgetStatePropertyAll(
+                        BorderSide(
+                          color: colors.primary.withValues(alpha: 0.4),
+                        ),
+                      ),
+                    )
+                  : _railButton(),
+              icon: const Icon(LucideIcons.listFilter, size: 15),
+              label: Text(
+                filters.activeCount > 0
+                    ? 'Filter (${filters.activeCount})'
+                    : 'Filter',
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+              ),
+            ),
+            const SizedBox(width: 8),
+            const TcgScopeButton(),
+          ],
+        ),
       ),
     );
   }

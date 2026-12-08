@@ -18,7 +18,7 @@ const _confirmPath = '/auth/confirm';
 /// because App Links do not follow redirects and the apex is what
 /// `NEXT_PUBLIC_APP_URL` falls back to. Checked here as well as in the
 /// manifest so a link arriving by any other route is still not trusted.
-const _hosts = {'www.pokepedia.id', 'pokepedia.id'};
+const _hosts = {'www.toplo.id', 'toplo.id', 'www.pokepedia.id', 'pokepedia.id'};
 
 /// What `type=` in the link maps to. Mirrors the set `app/auth/confirm/
 /// route.ts` accepts, so a link the website would honour is one the app

@@ -77,6 +77,27 @@ class _FakeMarket implements MarketRepository {
 }
 
 void main() {
+  test('store-local scope is passed to listing requests', () async {
+    final repository = _FakeMarket();
+    final container = ProviderContainer(
+      overrides: [marketRepositoryProvider.overrideWithValue(repository)],
+    );
+    addTearDown(container.dispose);
+    final key = (
+      sellerUserId: 'seller-1',
+      side: 'bid',
+      search: '',
+      filters: const MarketFilters(),
+      sort: 'created_desc',
+      scope: const CatalogScope(['id']),
+    );
+    final visit = container.listen(storeFeedProvider(key), (_, __) {});
+    addTearDown(visit.close);
+    await Future<void>.delayed(Duration.zero);
+    expect(repository.askedScopes.single, const CatalogScope(['id']));
+    expect(repository.asked.single.side, 'bid');
+  });
+
   late _FakeMarket market;
 
   ProviderContainer container() {
@@ -94,6 +115,7 @@ void main() {
     CatalogScope scope = CatalogScope.all,
   }) => (
     sellerUserId: 'seller-1',
+    scope: scope,
     side: 'ask',
     search: search,
     filters: filters,

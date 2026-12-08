@@ -6,6 +6,15 @@ import 'package:shared_preferences/shared_preferences.dart';
 /// An invite link (`www.pokepedia.id/r/<code>`) opens the app and leaves its
 /// code for onboarding, which fills the referral field with it.
 void main() {
+  test('canonical Toplo referral links are accepted', () {
+    for (final host in ['www.toplo.id', 'toplo.id']) {
+      expect(
+        PendingReferral.codeFromLink(Uri.https(host, '/r/SATOS728')),
+        'SATOS728',
+      );
+    }
+  });
+
   setUp(() => SharedPreferences.setMockInitialValues({}));
   tearDown(() => PendingReferral.code.value = null);
 

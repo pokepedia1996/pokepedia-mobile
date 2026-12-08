@@ -1,3 +1,6 @@
+import '../../../core/providers/catalog_language_provider.dart';
+import '../../../core/catalog/tcg_preference.dart';
+import '../../../shared/widgets/tcg_scope_button.dart';
 import 'dart:async';
 
 import 'package:flutter/material.dart';
@@ -63,6 +66,7 @@ extension _StoreTabX on _StoreTab {
 
 class _StoreDetailPageState extends ConsumerState<StoreDetailPage> {
   final _searchController = TextEditingController();
+  final _scroll = ScrollController();
 
   _StoreTab _tab = _StoreTab.shop;
   String _query = '';
@@ -78,12 +82,93 @@ class _StoreDetailPageState extends ConsumerState<StoreDetailPage> {
   /// search. Which TCGs show is the buyer's TCG preference.
   MarketFilters _filters = const MarketFilters();
   MarketSort _sort = MarketSort.createdDesc;
+  CatalogScope _scope = CatalogScope.all;
+  final _listingControls = GlobalKey();
+  bool _pickingTcg = false;
+
+  void _resetListingScroll() {
+    final context = _listingControls.currentContext;
+    if (context != null) {
+      Scrollable.ensureVisible(
+        context,
+        duration: const Duration(milliseconds: 250),
+      );
+    }
+  }
+
+  Future<void> _pickStoreTcg() async {
+    if (_pickingTcg) return;
+    _pickingTcg = true;
+    try {
+      final catalogs = await ref.read(catalogLanguagesProvider.future);
+      if (!mounted) return;
+      final codes = catalogs.map((c) => c.raw).toList();
+      final next = await showTcgSelectionSheet(
+        context,
+        catalogs: catalogs,
+        initial: _scope.codes ?? codes,
+      );
+      if (next == null || !mounted) return;
+      setState(() {
+        _scope = CatalogScope(normalizeTcgPreference(codes, next));
+      });
+      _resetListingScroll();
+    } catch (_) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(content: Text('Gagal memuat pilihan TCG. Coba lagi.')),
+        );
+      }
+    } finally {
+      _pickingTcg = false;
+    }
+  }
+
+  Future<void> _pickSort() async {
+    final next = await showModalBottomSheet<MarketSort>(
+      context: context,
+      builder: (context) => SafeArea(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            for (final sort in _storeSorts)
+              ListTile(
+                title: Text(sort.labelId),
+                trailing: _sort == sort ? const Icon(LucideIcons.check) : null,
+                onTap: () => Navigator.pop(context, sort),
+              ),
+          ],
+        ),
+      ),
+    );
+    if (next != null && mounted) {
+      setState(() => _sort = next);
+      _resetListingScroll();
+    }
+  }
+
   bool _following = false;
   bool _followingInitialised = false;
   bool _followBusy = false;
 
   @override
+  void didUpdateWidget(covariant StoreDetailPage oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.handle != widget.handle) {
+      _scope = CatalogScope.all;
+      _filters = const MarketFilters();
+      _sort = MarketSort.createdDesc;
+      _searchDebounce?.cancel();
+      _searchController.clear();
+      _query = '';
+      _search = '';
+      _followingInitialised = false;
+    }
+  }
+
+  @override
   void dispose() {
+    _scroll.dispose();
     _searchDebounce?.cancel();
     _searchController.dispose();
     super.dispose();
@@ -99,6 +184,7 @@ class _StoreDetailPageState extends ConsumerState<StoreDetailPage> {
 
   StoreFeedKey _feedKey(String sellerUserId) => (
     sellerUserId: sellerUserId,
+    scope: _scope,
     side: _tab == _StoreTab.buylist ? 'bid' : 'ask',
     search: _search,
     filters: _filters,
@@ -185,8 +271,7 @@ class _StoreDetailPageState extends ConsumerState<StoreDetailPage> {
   }
 
   /// How many filters are on, for the badge on the toggle.
-  int get _activeFilters =>
-      _filters.activeCount + (_sort == MarketSort.createdDesc ? 0 : 1);
+  int get _activeFilters => _filters.activeCount;
 
   /// The sorts web offers on a storefront.
   static const _storeSorts = [
@@ -211,18 +296,18 @@ class _StoreDetailPageState extends ConsumerState<StoreDetailPage> {
       ListingFilterSheet(
         initial: _filters,
         initialSort: _sort,
-        sortOptions: _storeSorts,
+        scopeOverride: _scope,
         showWishlist: true,
         everyTcg: true,
         facets: storeFacetsProvider((
           sellerUserId: sellerId,
+          scope: _scope,
           side: side,
           filters: _filters,
           search: _search,
         )),
         onApply: (filters, sort) => setState(() {
           _filters = filters;
-          _sort = sort;
         }),
       ),
     );
@@ -371,6 +456,7 @@ class _StoreDetailPageState extends ConsumerState<StoreDetailPage> {
             child: NotificationListener<ScrollNotification>(
               onNotification: (n) => _onScroll(n, feedKey),
               child: CustomScrollView(
+                controller: _scroll,
                 // Only what is on screen is built, so only what is on screen
                 // fetches and decodes its art. The default builds 250pt
                 // ahead in both directions, which on a store of large
@@ -419,11 +505,48 @@ class _StoreDetailPageState extends ConsumerState<StoreDetailPage> {
                                 onChanged: _onSearchChanged,
                               ),
                             ),
-                            _FilterToggle(
-                              count: _activeFilters,
-                              onPressed: _openFilters,
-                            ),
                           ],
+                        ),
+                      ),
+                    ),
+                    SliverToBoxAdapter(
+                      child: Padding(
+                        key: _listingControls,
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 16,
+                          vertical: 8,
+                        ),
+                        child: SingleChildScrollView(
+                          scrollDirection: Axis.horizontal,
+                          child: Row(
+                            children: [
+                              OutlinedButton.icon(
+                                onPressed: _pickSort,
+                                icon: const Icon(
+                                  LucideIcons.arrowUpDown,
+                                  size: 15,
+                                ),
+                                label: Text(_sort.labelId),
+                              ),
+                              const SizedBox(width: 8),
+                              _FilterToggle(
+                                count: _activeFilters,
+                                onPressed: () async {
+                                  await _openFilters();
+                                  if (mounted) _resetListingScroll();
+                                },
+                              ),
+                              const SizedBox(width: 8),
+                              OutlinedButton(
+                                onPressed: _pickStoreTcg,
+                                child: Text(
+                                  _scope.codes == null
+                                      ? 'TCG: Semua'
+                                      : 'TCG (${_scope.codes!.length})',
+                                ),
+                              ),
+                            ],
+                          ),
                         ),
                       ),
                     ),

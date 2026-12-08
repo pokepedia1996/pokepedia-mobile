@@ -15,6 +15,7 @@ class OrderSummary extends StatelessWidget {
     super.key,
     required this.itemsSubtotal,
     required this.shippingTotal,
+    this.shippingReady = true,
     required this.insuranceTotal,
     required this.totals,
     required this.coupons,
@@ -31,6 +32,7 @@ class OrderSummary extends StatelessWidget {
 
   final int itemsSubtotal;
   final int shippingTotal;
+  final bool shippingReady;
   final int insuranceTotal;
   final CheckoutTotals totals;
   final CouponSelection coupons;
@@ -72,7 +74,12 @@ class OrderSummary extends StatelessWidget {
           ),
           const SizedBox(height: 12),
           _Row(label: 'Subtotal kartu', value: formatRupiah(itemsSubtotal)),
-          _Row(label: 'Ongkos kirim', value: formatRupiah(shippingTotal)),
+          _Row(
+            label: 'Ongkos kirim',
+            value: shippingReady
+                ? formatRupiah(shippingTotal)
+                : 'Belum dihitung',
+          ),
           if (totals.shippingDiscount > 0 && coupons.shipping != null)
             Padding(
               padding: const EdgeInsets.only(left: 12),

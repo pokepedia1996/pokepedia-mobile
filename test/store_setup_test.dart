@@ -92,6 +92,8 @@ class _FakeAddresses implements AddressRepository {
 
   @override
   Future<String?> createAddress({
+    double? latitude,
+    double? longitude,
     required String label,
     required String contactName,
     required String contactPhone,
@@ -479,6 +481,28 @@ void main() {
         isEmpty,
       );
     });
+
+    testWidgets(
+      'pickup contact can change without verifying the account again',
+      (tester) async {
+        await _openFlow(tester, phoneVerified: true);
+        await _tap(tester, 'Lanjut');
+        await tester.tap(find.text('Ubah').last);
+        await tester.pumpAndSettle();
+        await tester.enterText(
+          find.byType(TextFormField).at(0),
+          'Kontak Gudang',
+        );
+        await tester.enterText(
+          find.byType(TextFormField).at(1),
+          '081234567890',
+        );
+        await tester.tap(find.text('Simpan'));
+        await tester.pumpAndSettle();
+        expect(find.text('Kontak Gudang · 0812 3456 7890'), findsOneWidget);
+        expect(find.text('Kode WhatsApp'), findsNothing);
+      },
+    );
 
     testWidgets('a verified phone is not asked for again', (tester) async {
       await _openFlow(tester, phoneVerified: true);

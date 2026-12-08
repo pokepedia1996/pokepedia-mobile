@@ -4,6 +4,7 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 import '../../../core/providers/supabase_provider.dart';
 import 'models/my_reliability.dart';
 import 'models/seller_dashboard.dart';
+import 'models/seller_listing.dart';
 
 /// The seller's own store identity, for the "Lihat Toko" link.
 class SellerIdentity {
@@ -12,9 +13,8 @@ class SellerIdentity {
   final String? username;
   final String? storeSlug;
 
-  /// `seller_profiles.is_active` — false while the store is set up or on
-  /// vacation, which is what tells the dashboard to show the setup banner
-  /// rather than pretending the store is live.
+  /// `seller_profiles.is_active`, derived by the database from the pickup
+  /// address, coordinates and accepted couriers. Vacation is a separate state.
   final bool isActive;
 
   /// Ports the page's `storeHref`: the store slug when there is one, else
@@ -111,16 +111,19 @@ class SellerRepository {
           .eq('user_id', userId)
           .maybeSingle(),
       // Every bucket, drafts included, as web's `listingCounts` sums them.
-      _client.rpc('get_seller_listing_tab_counts'),
+      _client.rpc(
+        'get_seller_listing_tab_counts',
+        params: {'p_include_custom': true},
+      ),
     ]);
     final seller = results[0] as Map<String, dynamic>?;
     final counts = results[1];
 
     return !isBrandNewSeller(
       sellerActive: seller?['is_active'] as bool? ?? false,
-      listingTotal: counts is Map
-          ? counts.values.whereType<num>().fold(0, (sum, n) => sum + n.toInt())
-          : 0,
+      listingTotal: parseSellerTabCounts(
+        counts,
+      ).values.fold(0, (sum, n) => sum + n),
       itemsSold: (seller?['items_sold_count'] as num?)?.toInt() ?? 0,
     );
   }

@@ -136,6 +136,7 @@ class ListingFilterSheet extends ConsumerStatefulWidget {
     this.sortOptions = const [],
     this.initialSort = MarketSort.createdDesc,
     this.everyTcg = false,
+    this.scopeOverride,
   });
 
   /// The filters in force when the sheet opens; it edits a copy.
@@ -163,6 +164,7 @@ class ListingFilterSheet extends ConsumerStatefulWidget {
   /// A section for every TCG rather than the ones the preference shows: a
   /// storefront's, whose grid holds every TCG's listings.
   final bool everyTcg;
+  final CatalogScope? scopeOverride;
 
   @override
   ConsumerState<ListingFilterSheet> createState() => _ListingFilterSheetState();
@@ -236,14 +238,13 @@ class _ListingFilterSheetState extends ConsumerState<ListingFilterSheet> {
     // rather than offering one that cannot work.
     final signedIn = ref.watch(authProvider).valueOrNull != null;
     final view = ref.watch(tcgPreferenceProvider);
-    final scope = widget.everyTcg
-        ? CatalogScope.all
-        : ref.watch(catalogScopeProvider);
-    // A section for every game the preference shows that the counts know —
-    // web's `preferredGames`. Before the counts land, every game shown.
-    final shownGames = widget.everyTcg
-        ? {for (final c in view.catalogs) c.game}
-        : view.games;
+    final scope =
+        widget.scopeOverride ??
+        (widget.everyTcg ? CatalogScope.all : ref.watch(catalogScopeProvider));
+    final shownGames = {
+      for (final c in view.catalogs)
+        if (scope?.codes == null || scope!.codes!.contains(c.raw)) c.game,
+    };
     final games = [
       for (final game in shownGames)
         if (facets == null || facets.byGame.containsKey(game)) game,

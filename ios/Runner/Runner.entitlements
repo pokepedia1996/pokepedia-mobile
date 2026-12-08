@@ -16,6 +16,8 @@
 	     silently open in Safari instead. -->
 	<key>com.apple.developer.associated-domains</key>
 	<array>
+		<string>applinks:www.toplo.id</string>
+		<string>applinks:toplo.id</string>
 		<string>applinks:www.pokepedia.id</string>
 		<string>applinks:pokepedia.id</string>
 	</array>

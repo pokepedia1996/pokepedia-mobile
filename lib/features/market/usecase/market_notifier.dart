@@ -486,6 +486,7 @@ final storeCardListingsProvider =
 /// What a storefront's listing grid is showing: whose, which side, and how
 /// it is narrowed and ordered. Every field goes to the server.
 typedef StoreFeedKey = ({
+  CatalogScope scope,
   String sellerUserId,
   String side,
   String search,
@@ -585,7 +586,7 @@ class StoreFeedNotifier
         side: arg.side,
         search: arg.search,
         filters: arg.filters,
-        scope: CatalogScope.all,
+        scope: arg.scope,
         sort: arg.sort,
         offset: offset,
       );
@@ -604,13 +605,20 @@ final storeFeedProvider =
 final storeFacetsProvider = FutureProvider.autoDispose
     .family<
       MarketFacets,
-      ({String sellerUserId, String side, MarketFilters filters, String search})
+      ({
+        String sellerUserId,
+        String side,
+        MarketFilters filters,
+        String search,
+        CatalogScope scope,
+      })
     >((ref, key) async {
       final catalogs = await ref.watch(catalogLanguagesProvider.future);
       return ref
           .read(marketRepositoryProvider)
           .fetchMarketFacets(
             side: key.side,
+            scope: key.scope,
             sellerUserId: key.sellerUserId,
             filters: key.filters,
             search: key.search,

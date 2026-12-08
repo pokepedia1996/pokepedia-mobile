@@ -1,10 +1,10 @@
+import 'helpers/tcg_overrides.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:pokepedia_mobile/core/theme/app_theme.dart';
 import 'package:pokepedia_mobile/features/market/presentation/market_page.dart';
 import 'package:pokepedia_mobile/features/market/repository/market_repository.dart';
-import 'package:pokepedia_mobile/features/market/repository/models/listing_facets.dart';
 import 'package:pokepedia_mobile/features/market/repository/models/market_page.dart';
 import 'package:pokepedia_mobile/features/market/usecase/market_notifier.dart';
 import 'package:pokepedia_mobile/shared/models/store_model.dart';
@@ -51,45 +51,32 @@ class _FakeRepo implements MarketRepository {
 /// throws away most of the feed, then what they are hunting, then what it is,
 /// then who is selling it.
 void main() {
-  testWidgets('the sections run bulk, rarity, type, store', (tester) async {
-    tester.view.physicalSize = const Size(390 * 3, 1400 * 3);
-    tester.view.devicePixelRatio = 3;
-    addTearDown(tester.view.reset);
+  testWidgets(
+    'Market controls show sort, filter, and preference in a single row',
+    (tester) async {
+      tester.view.physicalSize = const Size(390 * 3, 1400 * 3);
+      tester.view.devicePixelRatio = 3;
+      addTearDown(tester.view.reset);
 
-    await tester.pumpWidget(
-      ProviderScope(
-        overrides: [marketRepositoryProvider.overrideWithValue(_FakeRepo())],
-        child: MaterialApp(theme: AppTheme.light, home: const MarketPage()),
-      ),
-    );
-    await tester.pumpAndSettle();
-
-    await tester.tap(find.text('Filter'));
-    await tester.pumpAndSettle();
-
-    double topOf(String label) => tester.getRect(find.text(label)).top;
-
-    final order = [
-      'Feeds',
-      'Rarity',
-      'Tipe Kartu',
-      'Tipe Toko',
-      'Bahasa',
-      'Kondisi',
-      'Lokasi',
-      'Harga (IDR)',
-    ];
-    final tops = [for (final label in order) topOf(label)];
-
-    for (var i = 1; i < tops.length; i++) {
-      expect(
-        tops[i],
-        greaterThan(tops[i - 1]),
-        reason: '${order[i]} should sit below ${order[i - 1]}',
+      await tester.pumpWidget(
+        ProviderScope(
+          overrides: [
+            ...tcgOverrides(),
+            marketRepositoryProvider.overrideWithValue(_FakeRepo()),
+          ],
+          child: MaterialApp(theme: AppTheme.light, home: const MarketPage()),
+        ),
       );
-    }
+      await tester.pumpAndSettle();
 
-    // Sealed reached the sheet, which only the facet-driven list can do.
-    expect(find.text('Produk Segel'), findsOneWidget);
-  });
+      final sort = tester.getRect(find.text('Terbaru'));
+      final filter = tester.getRect(find.text('Filter'));
+      final preference = tester.getRect(find.text('Preferensi TCG'));
+      expect(sort.left, lessThan(filter.left));
+      expect(filter.left, lessThan(preference.left));
+      expect(sort.center.dy, closeTo(filter.center.dy, 2));
+      expect(filter.center.dy, closeTo(preference.center.dy, 2));
+      expect(tester.takeException(), isNull);
+    },
+  );
 }

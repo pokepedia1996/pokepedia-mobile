@@ -68,7 +68,10 @@ class SellerListingsRepository {
   Future<Map<SellerListingBucket, int>> fetchTabCounts() async {
     if (_client.auth.currentUser == null) return parseSellerTabCounts(null);
     return parseSellerTabCounts(
-      await _client.rpc('get_seller_listing_tab_counts'),
+      await _client.rpc(
+        'get_seller_listing_tab_counts',
+        params: {'p_include_custom': true},
+      ),
     );
   }
 

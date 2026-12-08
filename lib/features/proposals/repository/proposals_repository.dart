@@ -548,17 +548,24 @@ class ProposalsRepository {
   /// Reads `accept_bid_proposal`'s `{ ok, checkout_id, external_id }` or
   /// `{ error }` answer.
   AcceptBidProposalResult parseAcceptBidProposal(Object? result) {
-    if (result is! Map) return const AcceptBidProposalResult();
+    if (result is! Map) {
+      return const AcceptBidProposalResult(
+        error:
+            'Respons penerimaan proposal tidak valid. Muat ulang daftar proposal.',
+      );
+    }
     final error = result['error'];
     if (error is String) {
       return AcceptBidProposalResult(error: _messageFor(error));
     }
     final externalId = result['external_id'];
-    return AcceptBidProposalResult(
-      externalId: externalId is String && externalId.isNotEmpty
-          ? externalId
-          : null,
-    );
+    if (externalId is! String || externalId.trim().isEmpty) {
+      return const AcceptBidProposalResult(
+        error:
+            'Checkout proposal belum bisa dimuat. Muat ulang daftar proposal.',
+      );
+    }
+    return AcceptBidProposalResult(externalId: externalId);
   }
 
   Future<String?> rejectBidProposal({

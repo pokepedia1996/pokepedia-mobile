@@ -74,6 +74,34 @@ Future<List<Uri>> _tap(WidgetTester tester, String label) async {
 }
 
 void main() {
+  testWidgets('a failed store check shows retry instead of a dashboard', (
+    tester,
+  ) async {
+    var attempts = 0;
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [
+          authProvider.overrideWith(_FakeAuth.new),
+          hasStoreProvider.overrideWith((ref) async {
+            attempts++;
+            throw Exception('offline');
+          }),
+        ],
+        child: MaterialApp(
+          theme: AppTheme.light,
+          home: const SellerDashboardPage(),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    expect(find.text('Gagal memuat status toko'), findsOneWidget);
+    expect(attempts, 1);
+    await tester.tap(find.text('Coba lagi'));
+    await tester.pumpAndSettle();
+    expect(attempts, 2);
+    expect(find.text('Gagal memuat status toko'), findsOneWidget);
+  });
+
   testWidgets('Perlu dikirim opens the Perlu dikirim tab', (tester) async {
     final opened = await _tap(tester, 'Perlu dikirim');
     expect(

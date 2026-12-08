@@ -1,3 +1,4 @@
+import '../../../user/presentation/phone_verification.dart';
 import 'dart:async';
 import 'dart:io';
 
@@ -219,6 +220,10 @@ class _PlaceOrderSheetState extends ConsumerState<_PlaceOrderSheet> {
         final replaceIt = await _confirmReplace(result.existingPrice ?? 0);
         if (replaceIt == true && mounted) await _submit(replace: true);
       case PlaceOrderStatus.failed:
+        if (result.code == 'phone_not_verified') {
+          await showPhoneVerification(context, ref);
+          return;
+        }
         setState(() => _error = result.messageId);
     }
   }
@@ -406,9 +411,9 @@ class _PlaceOrderSheetState extends ConsumerState<_PlaceOrderSheet> {
       return _Blocked(
         message:
             'Nomor HP kamu belum diverifikasi. Verifikasi wajib sebelum '
-            'memasang order — prosesnya lewat WhatsApp di Toplo.',
+            'memasang order. Verifikasi lewat WhatsApp di sini.',
         actionLabel: 'Verifikasi sekarang',
-        onAction: () => _openWeb('/settings'),
+        onAction: () => showPhoneVerification(context, ref),
       );
     }
     if (_isBid && gates.biddingBanned) {

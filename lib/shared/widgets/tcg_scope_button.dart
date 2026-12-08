@@ -4,7 +4,6 @@ import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 import '../../core/catalog/tcg_games.dart';
 import '../../core/catalog/tcg_preference.dart';
-import '../../core/theme/app_radius.dart';
 import '../../core/theme/app_theme.dart';
 import '../../core/theme/app_typography.dart';
 import '../models/card_model.dart';
@@ -14,8 +13,8 @@ import 'card_language_badge.dart';
 /// the Toko tab, store pages and card search show.
 ///
 /// The button shows a globe while every catalog is on, else the icons of the
-/// ones that are. It opens a sheet of checkboxes; the last one ticked can't
-/// be unticked, since nothing ticked would mean everything again.
+/// ones that are. The sheet edits a draft; empty and full selections both
+/// mean every catalog when applied.
 class TcgScopeButton extends ConsumerWidget {
   const TcgScopeButton({super.key, this.height = 34});
 
@@ -32,9 +31,11 @@ class TcgScopeButton extends ConsumerWidget {
 
     return Semantics(
       button: true,
-      label: 'TCG',
+      label: 'Preferensi TCG',
       child: OutlinedButton(
-        onPressed: () => showTcgScopeSheet(context),
+        onPressed: view.ready && view.catalogs.isNotEmpty
+            ? () => showTcgScopeSheet(context)
+            : null,
         style: OutlinedButton.styleFrom(
           minimumSize: Size(0, height),
           padding: const EdgeInsets.symmetric(horizontal: 10),
@@ -55,7 +56,10 @@ class TcgScopeButton extends ConsumerWidget {
         child: Row(
           mainAxisSize: MainAxisSize.min,
           children: [
-            Text('TCG', style: AppTypography.captionSemibold(colors.onSurface)),
+            Text(
+              'Preferensi TCG',
+              style: AppTypography.captionSemibold(colors.onSurface),
+            ),
             const SizedBox(width: 6),
             if (view.isAll)
               const Icon(LucideIcons.globe, size: 15)
@@ -83,155 +87,161 @@ class TcgScopeButton extends ConsumerWidget {
   }
 }
 
-/// Opens the TCG checkboxes.
-Future<void> showTcgScopeSheet(BuildContext context) {
-  return showModalBottomSheet<void>(
-    context: context,
-    isScrollControlled: true,
-    useRootNavigator: true,
-    backgroundColor: Theme.of(context).cardColor,
-    shape: const RoundedRectangleBorder(
-      borderRadius: BorderRadius.vertical(top: Radius.circular(AppRadius.xl)),
-    ),
-    builder: (_) => const _TcgScopeSheet(),
-  );
-}
-
-class _TcgScopeSheet extends ConsumerWidget {
-  const _TcgScopeSheet();
-
-  @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final view = ref.watch(tcgPreferenceProvider);
-    final colors = context.appColors;
-    final onlyOneLeft = view.selected.length == 1;
-
-    return SafeArea(
-      top: false,
-      child: ConstrainedBox(
-        constraints: BoxConstraints(
-          maxHeight: MediaQuery.sizeOf(context).height * 0.75,
-        ),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Padding(
-              padding: const EdgeInsets.only(top: 10, bottom: 4),
-              child: Container(
-                width: 40,
-                height: 5,
-                decoration: BoxDecoration(
-                  color: context.mutedForeground.withValues(alpha: 0.3),
-                  borderRadius: BorderRadius.circular(AppRadius.full),
-                ),
-              ),
-            ),
-            Padding(
-              padding: const EdgeInsets.fromLTRB(20, 8, 20, 8),
-              child: Row(
-                children: [
-                  Expanded(
-                    child: Text(
-                      'Tampilkan TCG',
-                      style: AppTypography.bodySemibold(colors.onSurface),
-                    ),
-                  ),
-                  if (!view.isAll)
-                    Text(
-                      '${view.selected.length} dipilih',
-                      style: AppTypography.caption(context.mutedForeground),
-                    ),
-                ],
-              ),
-            ),
-            Flexible(
-              child: ListView(
-                shrinkWrap: true,
-                padding: const EdgeInsets.fromLTRB(12, 0, 12, 16),
-                children: [
-                  for (final catalog in view.catalogs)
-                    _ScopeRow(
-                      catalog: catalog,
-                      checked: view.includes(catalog.raw),
-                      locked: onlyOneLeft && view.includes(catalog.raw),
-                    ),
-                ],
-              ),
-            ),
-          ],
-        ),
+/// Global account preference, saved only after Apply.
+Future<void> showTcgScopeSheet(BuildContext context) =>
+    showModalBottomSheet<void>(
+      context: context,
+      isScrollControlled: true,
+      useSafeArea: true,
+      useRootNavigator: true,
+      builder: (_) => Consumer(
+        builder: (context, ref, _) {
+          final view = ref.watch(tcgPreferenceProvider);
+          return TcgSelectionSheet(
+            catalogs: view.catalogs,
+            initial: view.selected.map((c) => c.raw).toList(),
+            onApply: (draft) => ref
+                .read(tcgPreferenceStoreProvider.notifier)
+                .commit(normalizeTcgPreference(view.codes, draft)),
+          );
+        },
       ),
     );
-  }
+
+Future<List<String>?> showTcgSelectionSheet(
+  BuildContext context, {
+  required List<CardLanguage> catalogs,
+  required List<String> initial,
+}) => showModalBottomSheet<List<String>>(
+  context: context,
+  isScrollControlled: true,
+  useSafeArea: true,
+  useRootNavigator: true,
+  builder: (_) => TcgSelectionSheet(catalogs: catalogs, initial: initial),
+);
+
+class TcgSelectionSheet extends StatefulWidget {
+  const TcgSelectionSheet({
+    super.key,
+    required this.catalogs,
+    required this.initial,
+    this.onApply,
+  });
+  final List<CardLanguage> catalogs;
+  final List<String> initial;
+  final Future<void> Function(List<String>)? onApply;
+  @override
+  State<TcgSelectionSheet> createState() => _TcgSelectionSheetState();
 }
 
-class _ScopeRow extends ConsumerWidget {
-  const _ScopeRow({
-    required this.catalog,
-    required this.checked,
-    required this.locked,
-  });
-
-  final CardLanguage catalog;
-  final bool checked;
-  final bool locked;
-
-  Future<void> _toggle(BuildContext context, WidgetRef ref) async {
+class _TcgSelectionSheetState extends State<TcgSelectionSheet> {
+  late final _draft = widget.initial.toSet();
+  bool _saving = false;
+  String? _error;
+  Future<void> _apply() async {
+    setState(() {
+      _saving = true;
+      _error = null;
+    });
+    final next = [
+      for (final catalog in widget.catalogs)
+        if (_draft.contains(catalog.raw)) catalog.raw,
+    ];
     try {
-      await ref.toggleTcgCatalog(catalog.raw);
+      await widget.onApply?.call(next);
+      if (mounted) Navigator.pop(context, next);
     } catch (_) {
-      if (!context.mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Gagal menyimpan pilihan TCG.')),
-      );
+      if (mounted) {
+        setState(() {
+          _saving = false;
+          _error = 'Gagal menyimpan pilihan TCG. Coba lagi.';
+        });
+      }
     }
   }
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final colors = context.appColors;
-    return Semantics(
-      checked: checked,
-      label: catalog.tcgLabel,
-      child: InkWell(
-        borderRadius: BorderRadius.circular(AppRadius.md),
-        onTap: locked ? null : () => _toggle(context, ref),
-        child: Container(
-          padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 10),
-          decoration: BoxDecoration(
-            color: checked ? colors.primary.withValues(alpha: 0.08) : null,
-            borderRadius: BorderRadius.circular(AppRadius.md),
+  Widget build(BuildContext context) => SafeArea(
+    child: ConstrainedBox(
+      constraints: BoxConstraints(
+        maxHeight: MediaQuery.sizeOf(context).height * 0.8,
+      ),
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          const Padding(
+            padding: EdgeInsets.all(16),
+            child: Text('Tampilkan TCG'),
           ),
-          child: Row(
+          Row(
+            mainAxisAlignment: MainAxisAlignment.spaceEvenly,
             children: [
-              CardLanguageBadge(language: catalog, size: 20),
-              const SizedBox(width: 10),
-              Expanded(
-                child: Text(
-                  catalog.tcgLabel,
-                  style: checked
-                      ? AppTypography.captionSemibold(colors.onSurface)
-                      : AppTypography.caption(context.mutedForeground),
-                ),
+              TextButton(
+                onPressed: _saving
+                    ? null
+                    : () => setState(
+                        () => _draft.addAll(widget.catalogs.map((c) => c.raw)),
+                      ),
+                child: const Text('Pilih semua'),
               ),
-              Opacity(
-                opacity: locked ? 0.6 : 1,
-                child: SizedBox(
-                  width: 20,
-                  height: 20,
-                  child: Checkbox(
-                    value: checked,
-                    onChanged: locked ? null : (_) => _toggle(context, ref),
-                    activeColor: colors.primary,
-                    materialTapTargetSize: MaterialTapTargetSize.shrinkWrap,
-                    visualDensity: VisualDensity.compact,
-                  ),
-                ),
+              TextButton(
+                onPressed: _saving ? null : () => setState(_draft.clear),
+                child: const Text('Hapus semua'),
               ),
             ],
           ),
-        ),
+          Flexible(
+            child: ListView(
+              shrinkWrap: true,
+              children: [
+                for (final catalog in widget.catalogs)
+                  CheckboxListTile(
+                    secondary: CardLanguageBadge(language: catalog, size: 20),
+                    title: Text(catalog.tcgLabel),
+                    value: _draft.contains(catalog.raw),
+                    onChanged: _saving
+                        ? null
+                        : (checked) => setState(() {
+                            if (checked == true) {
+                              _draft.add(catalog.raw);
+                            } else {
+                              _draft.remove(catalog.raw);
+                            }
+                          }),
+                  ),
+              ],
+            ),
+          ),
+          const Padding(
+            padding: EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+            child: Text(
+              'Jika tidak ada TCG dipilih, semua TCG akan ditampilkan.',
+            ),
+          ),
+          if (_error != null)
+            Text(
+              _error!,
+              style: TextStyle(color: Theme.of(context).colorScheme.error),
+            ),
+          Padding(
+            padding: const EdgeInsets.all(16),
+            child: Row(
+              mainAxisAlignment: MainAxisAlignment.end,
+              children: [
+                TextButton(
+                  onPressed: _saving ? null : () => Navigator.pop(context),
+                  child: const Text('Batal'),
+                ),
+                const SizedBox(width: 12),
+                FilledButton(
+                  onPressed: _saving || widget.catalogs.isEmpty ? null : _apply,
+                  child: Text(_saving ? 'Menyimpan...' : 'Terapkan'),
+                ),
+              ],
+            ),
+          ),
+        ],
       ),
-    );
-  }
+    ),
+  );
 }

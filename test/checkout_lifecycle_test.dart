@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:pokepedia_mobile/features/account/repository/models/address_model.dart';
@@ -17,12 +18,37 @@ import 'package:pokepedia_mobile/shared/models/listing_model.dart';
 /// when the address hasn't changed, so nothing ever asked for quotes
 /// against the new seller.
 class _FakeGateway implements CheckoutGateway {
+  final quotes = <Completer<RateQuote>>[];
+  @override
+  Future<RateQuote> fetchRateQuote({
+    required String originCityId,
+    required String destinationCityId,
+    required int quantity,
+    required int itemValue,
+    String? addressSlug,
+    String? sellerId,
+    String? destinationPostalCode,
+    String? destinationDistrict,
+    double? originLat,
+    double? originLng,
+    double? destinationLat,
+    double? destinationLng,
+    List<String> acceptedCouriers = const [],
+    List<String> acceptedCourierServices = const [],
+  }) {
+    final result = Completer<RateQuote>();
+    quotes.add(result);
+    return result.future;
+  }
+
   @override
   Future<CheckoutContext> fetchContext() async =>
       const CheckoutContext(phoneVerified: true);
 
   @override
-  Future<Map<String, SellerOrigin>> fetchSellerOrigins() async => const {};
+  Future<Map<String, SellerOrigin>> fetchSellerOrigins() async => const {
+    'seller-1': SellerOrigin(cityId: '31.71'),
+  };
 
   @override
   Future<PaymentChannel?> fetchLastPaidChannel() async => null;
@@ -81,11 +107,12 @@ final _cartItem = CartItem(
 
 ProviderContainer _container({
   int walletBalance = 0,
+  _FakeGateway? gateway,
   List<CartItem> cart = const [],
 }) {
   final container = ProviderContainer(
     overrides: [
-      checkoutGatewayProvider.overrideWithValue(_FakeGateway()),
+      checkoutGatewayProvider.overrideWithValue(gateway ?? _FakeGateway()),
       // The cart itself is beside the point here; what matters is whether
       // the notifier starts over.
       selectedCartItemsProvider.overrideWithValue(cart),
@@ -97,6 +124,79 @@ ProviderContainer _container({
 }
 
 void main() {
+  test('phone refresh preserves the selected address and note', () async {
+    final container = _container();
+    final visit = container.listen(checkoutProvider, (_, __) {});
+    addTearDown(visit.close);
+    final notifier = container.read(checkoutProvider.notifier);
+    await notifier.loadContext();
+    notifier.selectAddress(_address);
+    notifier.markPhoneUnverified();
+    final before = container.read(checkoutProvider);
+    await notifier.refreshPhoneVerification();
+    final after = container.read(checkoutProvider);
+    expect(after.phoneVerified, true);
+    expect(after.address, same(before.address));
+    expect(after.shippingBySeller, same(before.shippingBySeller));
+    expect(after.paymentMethod, before.paymentMethod);
+    expect(after.buyerNote, before.buyerNote);
+  });
+
+  test(
+    'editing the selected address and deleting the last address clear quotes',
+    () async {
+      final container = _container();
+      final visit = container.listen(checkoutProvider, (_, __) {});
+      addTearDown(visit.close);
+      final notifier = container.read(checkoutProvider.notifier);
+      await notifier.loadContext();
+      notifier.selectAddress(_address);
+      final edited = AddressModel.fromRow({
+        'id': _address.id,
+        'slug': _address.slug,
+        'city_id': '32.73',
+        'full_address': 'Alamat baru',
+      });
+      notifier.selectAddress(edited);
+      expect(container.read(checkoutProvider).address, same(edited));
+      expect(notifier.shippingReady, isFalse);
+      notifier.selectAddress(null);
+      expect(container.read(checkoutProvider).address, isNull);
+      expect(container.read(checkoutProvider).shippingBySeller, isEmpty);
+      expect(notifier.blockedReason, isNotNull);
+    },
+  );
+
+  test('a late quote cannot overwrite a newer address quote', () async {
+    final gateway = _FakeGateway();
+    final container = _container(gateway: gateway, cart: [_cartItem]);
+    final visit = container.listen(checkoutProvider, (_, __) {});
+    addTearDown(visit.close);
+    final notifier = container.read(checkoutProvider.notifier);
+    await notifier.loadContext();
+    notifier.selectAddress(_address);
+    final oldRequest = notifier.fetchRatesForSeller('seller-1');
+    final edited = AddressModel.fromRow({
+      'id': _address.id,
+      'city_id': '32.73',
+    });
+    notifier.selectAddress(edited);
+    final newRequest = notifier.fetchRatesForSeller('seller-1');
+    gateway.quotes[1].complete(
+      const RateQuote(
+        services: [],
+        reason: RatesReason.sellerRestrictedPartial,
+      ),
+    );
+    await newRequest;
+    gateway.quotes[0].complete(const RateQuote(services: []));
+    await oldRequest;
+    expect(
+      container.read(checkoutProvider).shippingBySeller['seller-1']?.reason,
+      RatesReason.sellerRestrictedPartial,
+    );
+  });
+
   test('leaving the page drops the checkout state', () async {
     final container = _container();
 
@@ -149,7 +249,7 @@ void main() {
     notifier.selectAddress(_address);
     notifier.selectWallet();
     // Blocked while unknown, but for the honest reason.
-    expect(notifier.blockedReason, 'Memuat saldo...');
+    expect(notifier.blockedReason, 'Memeriksa verifikasi nomor HP...');
   });
 
   test('the balance lands once the wallet answers', () async {

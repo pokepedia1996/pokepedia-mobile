@@ -1,3 +1,4 @@
+import '../../cart/presentation/verified_cart_action.dart';
 import 'dart:async';
 
 import 'package:flutter/material.dart';
@@ -38,7 +39,6 @@ import '../../cart/repository/cart_repository.dart';
 import '../../chat/repository/models/chat_models.dart';
 import '../../chat/usecase/chat_notifier.dart';
 import '../../user/usecase/user_notifier.dart';
-import '../../cart/usecase/cart_notifier.dart';
 import '../../expansions/presentation/widgets/card_details_section.dart';
 import '../../proposals/presentation/widgets/make_offer_sheet.dart';
 import '../../proposals/repository/models/listing_offer_model.dart';
@@ -112,8 +112,11 @@ class _StoreCardListingPageState extends ConsumerState<StoreCardListingPage> {
   ) async {
     final messenger = ScaffoldMessenger.of(context);
     try {
-      await ref.read(cartProvider.notifier).add(listing.id, quantity);
+      await addToCartWithVerification(context, ref, listing.id, quantity);
     } on CartException catch (e) {
+      if (e.code == 'phone_verification_cancelled') {
+        return;
+      }
       messenger.clearSnackBars();
       messenger.showSnackBar(SnackBar(content: Text(userFacingError(e))));
       return;

@@ -1,10 +1,12 @@
+import '../../../../shared/utils/device_location.dart';
+export '../../../../shared/utils/device_location.dart'
+    show currentLocationProvider, LocationUnavailable;
 import 'dart:async';
 import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
 import 'package:flutter_map/flutter_map.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:geolocator/geolocator.dart';
 import 'package:latlong2/latlong.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 
@@ -16,6 +18,7 @@ import '../../../../shared/utils/id_phone.dart';
 import '../../../../shared/widgets/coretan_kit.dart';
 import '../../../../shared/widgets/scribble_drawing.dart';
 import '../../../../shared/widgets/setup_kit.dart';
+import '../../../../shared/widgets/labeled_field.dart';
 import '../../../account/presentation/widgets/address_form_sheet.dart';
 import '../../../account/repository/address_repository.dart';
 import '../../../account/repository/models/address_model.dart';
@@ -26,11 +29,6 @@ import 'store_setup_parts.dart';
 /// Monas: where the map opens before anything is known.
 const _defaultCenter = LatLng(-6.1754, 106.8272);
 
-/// Finds where the device is. A provider so tests can stand in for GPS.
-final currentLocationProvider = Provider<Future<LatLng> Function()>(
-  (ref) => _deviceLocation,
-);
-
 /// Nominatim, both ways. A provider so tests can answer for it.
 final pickupGeocoderProvider =
     Provider<
@@ -39,35 +37,6 @@ final pickupGeocoderProvider =
         Future<List<PlaceResult>> Function(String query) search,
       })
     >((ref) => (reverse: reverseGeocode, search: searchPlace));
-
-/// Thrown with what to tell the user when the location can't be had.
-class LocationUnavailable implements Exception {
-  const LocationUnavailable(this.message);
-  final String message;
-}
-
-Future<LatLng> _deviceLocation() async {
-  if (!await Geolocator.isLocationServiceEnabled()) {
-    throw const LocationUnavailable('Nyalakan lokasi (GPS) di HP-mu dulu.');
-  }
-  var permission = await Geolocator.checkPermission();
-  if (permission == LocationPermission.denied) {
-    permission = await Geolocator.requestPermission();
-  }
-  if (permission == LocationPermission.denied ||
-      permission == LocationPermission.deniedForever) {
-    throw const LocationUnavailable(
-      'Izin lokasi ditolak. Cari alamatmu atau geser peta.',
-    );
-  }
-  final position = await Geolocator.getCurrentPosition(
-    locationSettings: const LocationSettings(
-      accuracy: LocationAccuracy.high,
-      timeLimit: Duration(seconds: 15),
-    ),
-  );
-  return LatLng(position.latitude, position.longitude);
-}
 
 /// Step 3: where the courier picks up — a pin on the map, the address it
 /// resolves to, a landmark, and the option to ship purchases there too.
@@ -637,7 +606,7 @@ class _PickupStepState extends ConsumerState<PickupStep>
     // most often lacks, and naming it says exactly what "Ubah" is for.
     final onlyDistrictMissing =
         areaMissing && draft.province != null && draft.city != null;
-    final phone = draft.phone;
+    final phone = draft.contactPhone ?? draft.phone;
     const divider = Divider(height: 1, thickness: 1, color: AppColors.onbLine);
 
     return CoretanCard(
@@ -717,7 +686,7 @@ class _PickupStepState extends ConsumerState<PickupStep>
                   children: [
                     Text(
                       [
-                        draft.username,
+                        draft.contactName ?? draft.username,
                         if (phone != null) formatIdPhone(phone),
                       ].join(' · '),
                       maxLines: 1,
@@ -733,7 +702,83 @@ class _PickupStepState extends ConsumerState<PickupStep>
                 ),
               ),
               const SizedBox(width: 8),
-              const CoretanPill(label: 'Otomatis', icon: LucideIcons.sparkles),
+              TextButton(
+                onPressed: () async {
+                  var name = draft.contactName ?? draft.username;
+                  final formKey = GlobalKey<FormState>();
+                  var number = draft.contactPhone ?? draft.phone ?? '';
+                  final saved = await showDialog<bool>(
+                    context: context,
+                    builder: (context) => AlertDialog(
+                      scrollable: true,
+                      title: const Text('Kontak pengiriman'),
+                      content: Form(
+                        key: formKey,
+                        child: Column(
+                          mainAxisSize: MainAxisSize.min,
+                          crossAxisAlignment: CrossAxisAlignment.stretch,
+                          children: [
+                            LabeledField(
+                              label: 'Nama kontak',
+                              child: TextFormField(
+                                initialValue: name,
+                                textCapitalization: TextCapitalization.words,
+                                textInputAction: TextInputAction.next,
+                                onChanged: (value) => name = value,
+                                validator: (value) =>
+                                    (value ?? '').trim().isEmpty
+                                    ? 'Isi nama kontak.'
+                                    : null,
+                                decoration: const InputDecoration(
+                                  hintText: 'Nama penerima kurir',
+                                ),
+                              ),
+                            ),
+                            const SizedBox(height: 20),
+                            LabeledField(
+                              label: 'Nomor HP',
+                              child: TextFormField(
+                                initialValue: number,
+                                onChanged: (value) => number = value,
+                                validator: (value) =>
+                                    isIdMobileLocal(
+                                      idPhoneLocalDigits(value ?? ''),
+                                    )
+                                    ? null
+                                    : 'Nomor HP tidak valid.',
+                                keyboardType: TextInputType.phone,
+                                decoration: const InputDecoration(
+                                  hintText: '08xxxxxxxxxx',
+                                ),
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                      actions: [
+                        TextButton(
+                          onPressed: () => Navigator.pop(context, false),
+                          child: const Text('Batal'),
+                        ),
+                        FilledButton(
+                          onPressed: () {
+                            if (!formKey.currentState!.validate()) return;
+                            Navigator.pop(context, true);
+                          },
+                          child: const Text('Simpan'),
+                        ),
+                      ],
+                    ),
+                  );
+                  if (saved == true && mounted) {
+                    setState(() {
+                      draft.contactName = name.trim();
+                      draft.contactPhone = '+62${idPhoneLocalDigits(number)}';
+                    });
+                  }
+                },
+                child: const Text('Ubah'),
+              ),
             ],
           ),
           const SizedBox(height: 12),

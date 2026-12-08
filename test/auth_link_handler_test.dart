@@ -56,6 +56,15 @@ Uri _link({
 }
 
 void main() {
+  test('canonical Toplo email links redeem in the app', () async {
+    for (final host in ['www.toplo.id', 'toplo.id']) {
+      final auth = _FakeAuth();
+      final handler = AuthLinkHandler(_FakeClient(auth));
+      expect(await handler.handle(_link(host: host)), OtpType.signup);
+      expect(auth.calls.single.hash, 'pkce_abc123');
+    }
+  });
+
   late _FakeAuth auth;
   late AuthLinkHandler handler;
 

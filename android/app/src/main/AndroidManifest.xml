@@ -58,6 +58,15 @@
                     android:host="www.pokepedia.id"
                     android:pathPrefix="/r/"/>
             </intent-filter>
+            <!-- Keep the canonical Toplo domain separate from legacy hosts:
+                 a redirecting legacy association must not break verification. -->
+            <intent-filter android:autoVerify="true">
+                <action android:name="android.intent.action.VIEW"/>
+                <category android:name="android.intent.category.DEFAULT"/>
+                <category android:name="android.intent.category.BROWSABLE"/>
+                <data android:scheme="https" android:host="www.toplo.id" android:pathPrefix="/auth/confirm"/>
+                <data android:scheme="https" android:host="www.toplo.id" android:pathPrefix="/r/"/>
+            </intent-filter>
         </activity>
         <!-- Hands the share image to Instagram / WhatsApp directly (see
              MainActivity). Its own authority, so it never collides with

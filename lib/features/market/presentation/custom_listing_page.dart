@@ -1,3 +1,4 @@
+import '../../cart/presentation/verified_cart_action.dart';
 import 'dart:async';
 
 import 'package:flutter/material.dart';
@@ -24,7 +25,6 @@ import '../../../shared/widgets/image_lightbox.dart';
 import '../../../shared/widgets/app_loader.dart';
 import '../../../shared/widgets/transparent_app_bar.dart';
 import '../../cart/repository/cart_repository.dart';
-import '../../cart/usecase/cart_notifier.dart';
 import '../../chat/repository/models/chat_models.dart';
 import '../../chat/usecase/chat_notifier.dart';
 import '../../proposals/presentation/widgets/make_offer_sheet.dart';
@@ -83,8 +83,11 @@ class _CustomListingPageState extends ConsumerState<CustomListingPage> {
     String? imageUrl,
   ) async {
     try {
-      await ref.read(cartProvider.notifier).add(listing.id, quantity);
+      await addToCartWithVerification(context, ref, listing.id, quantity);
     } on CartException catch (e) {
+      if (e.code == 'phone_verification_cancelled') {
+        return;
+      }
       if (mounted) _say(userFacingError(e));
       return;
     }
