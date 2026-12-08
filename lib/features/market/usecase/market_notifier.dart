@@ -45,30 +45,37 @@ final marketFiltersProvider = StateProvider<MarketFilters>(
 MarketFilters scopedMarketFilters(Ref ref, MarketFilters filters) =>
     filters.onlyGames(ref.read(tcgPreferenceProvider).games);
 
-/// The counts behind the market's filter sheet: one set every game shares
-/// and one per game in the TCG preference — web's `loadListingFacets`.
-///
-/// Counted under the applied filters, as on web, so they follow what the
-/// feed shows; the sheet's draft edits don't refetch them.
-final marketFacetsProvider = FutureProvider<MarketFacets>((ref) async {
+/// Kept per tab and TCG scope. The filter button invalidates it, so opening
+/// the sheet shows the last counts while the newer ones are read.
+final marketFacetSnapshotsProvider =
+    FutureProvider.family<MarketFacets, ({String? side, CatalogScope scope})>(
+      (ref, key) => ref
+          .read(marketRepositoryProvider)
+          .fetchFacetSnapshots(
+            side: key.side,
+            scope: key.scope,
+            catalogs: ref.read(tcgPreferenceProvider).catalogs,
+          ),
+    );
+
+/// The counts behind the market's filter sheet for the current tab and TCG
+/// preference, kept per pair so switching back shows them at once.
+final marketFacetsProvider = Provider.autoDispose<AsyncValue<MarketFacets>>((
+  ref,
+) {
   final bucket = ref.watch(bucketProvider);
-  final filters = ref.watch(marketFiltersProvider);
-  final query = ref.watch(marketQueryProvider);
-  final scope = await watchCatalogScope(ref);
-  final view = ref.watch(tcgPreferenceProvider);
-  return ref
-      .read(marketRepositoryProvider)
-      .fetchMarketFacets(
-        side: switch (bucket) {
-          MarketBucket.listing => 'ask',
-          MarketBucket.buylist => 'bid',
-          MarketBucket.all || MarketBucket.toko => null,
-        },
-        filters: filters.onlyGames(view.games),
-        search: query,
-        scope: scope,
-        catalogs: view.catalogs,
-      );
+  final scope = ref.watch(catalogScopeProvider);
+  if (scope == null) return const AsyncLoading();
+  return ref.watch(
+    marketFacetSnapshotsProvider((
+      side: switch (bucket) {
+        MarketBucket.listing => 'ask',
+        MarketBucket.buylist => 'bid',
+        MarketBucket.all || MarketBucket.toko => null,
+      },
+      scope: scope,
+    )),
+  );
 });
 
 /// The marketplace feed and how far through it we are.
@@ -112,6 +119,15 @@ class MarketListingsState {
   }
 }
 
+/// What makes one feed a different feed from another.
+typedef _FeedKey = ({
+  String? viewer,
+  String query,
+  MarketSort sort,
+  MarketFilters filters,
+  CatalogScope scope,
+});
+
 /// The marketplace feed, paged.
 ///
 /// It used to be a `FutureProvider` fetching a single hardcoded page of 40
@@ -130,6 +146,25 @@ class MarketListingsNotifier
   /// one started — a refresh racing a scroll, say — is dropped.
   int _generation = 0;
 
+  /// First pages already read this session, so going back to a TCG, sort or
+  /// filter shows its rows at once instead of a loader.
+  final _cache = <_FeedKey, ({MarketListingsState state, DateTime at})>{};
+  static const _cacheSize = 20;
+
+  /// How old a cached page may be before it is re-read under its own rows —
+  /// web's `staleTime`.
+  static const _staleAfter = Duration(seconds: 15);
+
+  String? _viewer;
+
+  _FeedKey _key(String query, MarketSort sort, MarketFilters filters) => (
+    viewer: _viewer,
+    query: query.trim(),
+    sort: sort,
+    filters: scopedMarketFilters(ref, filters),
+    scope: _scope,
+  );
+
   @override
   MarketListingsState build(MarketBucket bucket) {
     // Watched, so changing any of them tears this notifier down and rebuilds
@@ -141,13 +176,19 @@ class MarketListingsNotifier
     // saved choice is read the feed waits, rather than loading every TCG
     // and then reloading with the right ones.
     final scope = ref.watch(catalogScopeProvider);
+    _viewer = ref.watch(authProvider.select((a) => a.valueOrNull?.id));
+    // Anything still in flight belongs to the feed being left.
+    _generation++;
     if (scope == null) return const MarketListingsState();
     _scope = scope;
 
-    Future.microtask(
-      () => _load(bucket: bucket, query: query, sort: sort, filters: filters),
-    );
-    return const MarketListingsState();
+    final cached = _cache[_key(query, sort, filters)];
+    if (cached == null || DateTime.now().difference(cached.at) > _staleAfter) {
+      Future.microtask(
+        () => _load(bucket: bucket, query: query, sort: sort, filters: filters),
+      );
+    }
+    return cached?.state ?? const MarketListingsState();
   }
 
   CatalogScope _scope = CatalogScope.all;
@@ -159,6 +200,7 @@ class MarketListingsNotifier
     required MarketFilters filters,
   }) async {
     final generation = ++_generation;
+    final key = _key(query, sort, filters);
     try {
       final page = await ref
           .read(marketRepositoryProvider)
@@ -176,6 +218,9 @@ class MarketListingsNotifier
         hasNext: page.hasNext,
         cursor: page.cursor,
       );
+      _cache.remove(key);
+      _cache[key] = (state: state, at: DateTime.now());
+      if (_cache.length > _cacheSize) _cache.remove(_cache.keys.first);
     } catch (_) {
       if (generation != _generation) return;
       // A failed refresh leaves the rows already on screen; only a feed

@@ -129,6 +129,7 @@ class ListingFilterSheet extends ConsumerStatefulWidget {
   const ListingFilterSheet({
     super.key,
     required this.initial,
+    this.approximateCounts = false,
     required this.facets,
     required this.onApply,
     this.showWishlist = false,
@@ -143,6 +144,9 @@ class ListingFilterSheet extends ConsumerStatefulWidget {
   /// Where the option lists and counts come from — the whole market's, or
   /// one store's. Watched, since they arrive a moment after the sheet does.
   final ProviderListenable<AsyncValue<MarketFacets>> facets;
+
+  /// Whether [facets] are snapshot counts that ignore the filters in force.
+  final bool approximateCounts;
 
   /// Called with the draft on "Terapkan", and the chosen sort when the sheet
   /// carries one.
@@ -264,6 +268,14 @@ class _ListingFilterSheetState extends ConsumerState<ListingFilterSheet> {
             Align(
               alignment: Alignment.centerRight,
               child: _TextAction(label: 'Reset', onTap: _reset),
+            ),
+          if (widget.approximateCounts)
+            Padding(
+              padding: const EdgeInsets.only(bottom: 12),
+              child: Text(
+                'Perkiraan jumlah listing',
+                style: AppTypography.caption(context.mutedForeground),
+              ),
             ),
           if (widget.sortOptions.isNotEmpty)
             _FilterSection(

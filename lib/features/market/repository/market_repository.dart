@@ -81,12 +81,15 @@ class MarketRepository {
     int limit = 40,
   }) async {
     final rows = await _listingRows(
+      cursorBatch: true,
       {
         'p_side': _sideOf(bucket),
         'p_search': query.trim().isEmpty ? null : query.trim(),
         'p_window_hours': 0,
         'p_include_custom': true,
-        'p_limit': limit,
+        // One more than shown: its presence is what says there is another
+        // page, as v3 counts no totals.
+        'p_limit': limit + 1,
         'p_offset': 0,
         'p_sort': sort.raw,
         if (cursor != null) ...{
@@ -105,13 +108,14 @@ class MarketRepository {
     // sit against everyone else's, and a tile of your own opens with
     // "Kelola listing" rather than a buy button.
     final parsed = rows
+        .take(limit)
         .map((r) => ListingModel.fromMarketplaceRow(r as Map<String, dynamic>))
         .toList();
 
     final last = parsed.isEmpty ? null : parsed.last;
     return MarketListingsPage(
       listings: parsed,
-      hasNext: parsed.length >= limit,
+      hasNext: rows.length > limit,
       cursor: last == null
           ? null
           : MarketCursor(
@@ -129,37 +133,80 @@ class MarketRepository {
     MarketBucket.all || MarketBucket.toko => null,
   };
 
-  /// Set once the server has said it has no `_v2` market reads, so every
-  /// later page goes straight to the ones it does have.
+  /// Set once the server has said it has no such read, so every later call
+  /// goes straight to the one it does have.
+  static bool _v3Missing = false;
   static bool _v2Missing = false;
+  static bool _facetsV2Missing = false;
+  static bool _snapshotsMissing = false;
 
-  /// One page of `get_recent_marketplace_listings_v2` — per-game filters and
-  /// the TCG scope — or, on a server without it, of the read it replaces.
+  /// One page of listings under per-game filters and the TCG scope.
+  ///
+  /// [cursorBatch] asks `get_recent_marketplace_listings_v3` first: the
+  /// market feed's read, which skips counting totals. A storefront pages by
+  /// offset and stays on `_v2`, as on web. Either falls back to the read it
+  /// replaces on a server without it.
   Future<List> _listingRows(
     Map<String, dynamic> base,
     MarketFilters filters,
-    CatalogScope scope,
-  ) async {
+    CatalogScope scope, {
+    bool cursorBatch = false,
+  }) async {
+    Future<List> call(String name, Map<String, dynamic> extra) async =>
+        await _client.rpc(name, params: {...base, ...extra}) as List;
+
+    if (cursorBatch && !_v3Missing) {
+      try {
+        return await call(
+          'get_recent_marketplace_listings_v3',
+          filters.rpcParams(scope),
+        );
+      } catch (e) {
+        if (!isMissingRpc(e)) rethrow;
+        _v3Missing = true;
+      }
+    }
     if (!_v2Missing) {
       try {
-        return await _client.rpc(
-              'get_recent_marketplace_listings_v2',
-              params: {...base, ...filters.rpcParams(scope)},
-            )
-            as List;
+        return await call(
+          'get_recent_marketplace_listings_v2',
+          filters.rpcParams(scope),
+        );
       } catch (e) {
         if (!isMissingRpc(e)) rethrow;
         _v2Missing = true;
       }
     }
-    return await _client.rpc(
-          'get_recent_marketplace_listings',
-          params: {...base, ...filters.legacyRpcParams(scope)},
-        )
-        as List;
+    return call(
+      'get_recent_marketplace_listings',
+      filters.legacyRpcParams(scope),
+    );
   }
 
-  /// The filter sheet's counts — web's `loadListingFacets`: one read for
+  /// The market filter sheet's counts, from the snapshots a cron keeps —
+  /// web's `read_market_facet_snapshots`. Approximate: they follow the TCG
+  /// scope and the side only, none of the other filters.
+  Future<MarketFacets> fetchFacetSnapshots({
+    String? side,
+    CatalogScope scope = CatalogScope.all,
+    required List<CardLanguage> catalogs,
+  }) async {
+    if (!_snapshotsMissing) {
+      try {
+        final rows = await _client.rpc(
+          'read_market_facet_snapshots',
+          params: {'p_catalogs': scope.codes, 'p_side': side ?? 'all'},
+        );
+        return MarketFacets.fromSnapshots(rows as List);
+      } catch (e) {
+        if (!isMissingRpc(e)) rethrow;
+        _snapshotsMissing = true;
+      }
+    }
+    return fetchMarketFacets(side: side, scope: scope, catalogs: catalogs);
+  }
+
+  /// A storefront's filter counts — web's `loadListingFacets`: one read for
   /// the counts every game shares (conditions, cities), and one per game in
   /// [scope] for its rarities and card types, each counted over that game's
   /// catalogs only.
@@ -176,7 +223,7 @@ class MarketRepository {
     CatalogScope scope = CatalogScope.all,
     required List<CardLanguage> catalogs,
   }) async {
-    if (!_v2Missing) {
+    if (!_facetsV2Missing) {
       try {
         return await _marketFacetsV2(
           side: side,
@@ -188,7 +235,7 @@ class MarketRepository {
         );
       } catch (e) {
         if (!isMissingRpc(e)) rethrow;
-        _v2Missing = true;
+        _facetsV2Missing = true;
       }
     }
     final legacy = sellerUserId == null

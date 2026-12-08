@@ -17,8 +17,6 @@ class FacetItem {
 /// cities and card types that exist right now with their counts, rather than
 /// a hardcoded guess at them.
 ///
-/// Facets depend only on the tab, never on the filters picked inside it,
-/// which is why web caches them per side and the app fetches them once.
 class ListingFacets {
   const ListingFacets({
     this.rarities = const [],
@@ -78,6 +76,51 @@ class MarketFacets {
   });
 
   static const empty = MarketFacets();
+
+  /// `read_market_facet_snapshots` rows (one per catalog) added up — web's
+  /// `mergeFacetSnapshots`. Conditions and cities across every catalog, the
+  /// rest per game. A catalog not snapshotted yet still lists its game.
+  factory MarketFacets.fromSnapshots(List<dynamic> rows) {
+    final general = <String, Map<String, int>>{};
+    final byGame = <String, Map<String, Map<String, int>>>{};
+    void add(Map<String, Map<String, int>> into, Map? payload, String key) {
+      final counts = into.putIfAbsent(key, () => {});
+      for (final item in (payload?[key] as List?) ?? const []) {
+        final facet = FacetItem.fromJson((item as Map).cast<String, dynamic>());
+        counts[facet.value] = (counts[facet.value] ?? 0) + facet.count;
+      }
+    }
+
+    for (final row in rows.whereType<Map>()) {
+      final payload = row['payload'] as Map?;
+      add(general, payload, 'conditions');
+      add(general, payload, 'cities');
+      final game = byGame.putIfAbsent(row['game'] as String, () => {});
+      add(game, payload, 'rarities');
+      add(game, payload, 'categories');
+      add(game, payload, 'trainerSubtypes');
+    }
+
+    ListingFacets facets(Map<String, Map<String, int>> counts) {
+      List<FacetItem> items(String key) => [
+        for (final value in [...?counts[key]?.keys]..sort())
+          FacetItem(value: value, count: counts[key]![value]!),
+      ];
+      return ListingFacets(
+        rarities: items('rarities'),
+        cities: items('cities'),
+        categories: items('categories'),
+        trainerSubtypes: items('trainerSubtypes'),
+        conditions: items('conditions'),
+      );
+    }
+
+    return MarketFacets(
+      general: facets(general),
+      byGame: {for (final e in byGame.entries) e.key: facets(e.value)},
+      multiGame: true,
+    );
+  }
 
   final ListingFacets general;
   final Map<String, ListingFacets> byGame;
