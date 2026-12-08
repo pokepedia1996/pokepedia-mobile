@@ -27,6 +27,7 @@ class ListingCardTile extends StatefulWidget {
     required this.onToggleOffers,
     required this.onMenu,
     this.onEdit,
+    this.onEditPriceAndStock,
   });
 
   final SellerListing listing;
@@ -43,6 +44,11 @@ class ListingCardTile extends StatefulWidget {
   /// title goes there, as a click on web's row does.
   final VoidCallback? onEdit;
 
+  /// A tap on the quantity or the price: opens "Ubah harga & stok" (or
+  /// "Tambah stok" for a sold-out listing). Null where neither applies,
+  /// e.g. archived.
+  final VoidCallback? onEditPriceAndStock;
+
   @override
   State<ListingCardTile> createState() => _ListingCardTileState();
 }
@@ -54,6 +60,16 @@ class _ListingCardTileState extends State<ListingCardTile> {
 
   late bool _autoRelist = widget.listing.autoRelist;
   late bool _acceptsOffers = widget.listing.acceptsOffers;
+
+  @override
+  void didUpdateWidget(ListingCardTile old) {
+    super.didUpdateWidget(old);
+    // The tile is keyed by slug, so its state outlives a price change: the
+    // refreshed listing has to be written into the box by hand.
+    if (old.listing.price != widget.listing.price) {
+      _price.text = formatRupiah(widget.listing.price);
+    }
+  }
 
   @override
   void dispose() {
@@ -167,9 +183,14 @@ class _ListingCardTileState extends State<ListingCardTile> {
             crossAxisAlignment: CrossAxisAlignment.end,
             children: [
               Expanded(
-                child: _Field(
-                  label: 'Jumlah',
-                  child: _ReadOnlyStepper(value: listing.quantity),
+                child: GestureDetector(
+                  key: const ValueKey('listing-tile-quantity'),
+                  behavior: HitTestBehavior.opaque,
+                  onTap: widget.onEditPriceAndStock,
+                  child: _Field(
+                    label: 'Jumlah',
+                    child: _ReadOnlyStepper(value: listing.quantity),
+                  ),
                 ),
               ),
               const SizedBox(width: 10),
@@ -177,7 +198,10 @@ class _ListingCardTileState extends State<ListingCardTile> {
                 flex: 2,
                 child: _Field(
                   label: 'Harga jual',
-                  child: _PriceBox(controller: _price),
+                  child: _PriceBox(
+                    controller: _price,
+                    onTap: widget.onEditPriceAndStock,
+                  ),
                 ),
               ),
             ],
@@ -360,11 +384,10 @@ class _Field extends StatelessWidget {
   }
 }
 
-/// The posted quantity, shown in the stepper's shape but not editable.
-///
-/// Changing how many copies are for sale once buyers can lock them is
-/// `restock`, which the `⋮` offers — it has rules about stock already
-/// spoken for that a bare +/- would quietly break.
+/// The posted quantity, shown in the stepper's shape but not edited in
+/// place: a tap opens the edit sheet ([ListingCardTile.onEditPriceAndStock]).
+/// A bare +/- would write on every press and skip the server's rules about
+/// stock a buyer is checking out.
 class _ReadOnlyStepper extends StatelessWidget {
   const _ReadOnlyStepper({required this.value});
 
@@ -401,16 +424,24 @@ class _ReadOnlyStepper extends StatelessWidget {
   }
 }
 
+/// The asking price, in a field's shape. Read-only: a tap opens the edit
+/// sheet, which saves price and quantity together through the server.
 class _PriceBox extends StatelessWidget {
-  const _PriceBox({required this.controller});
+  const _PriceBox({required this.controller, this.onTap});
 
   final TextEditingController controller;
+  final VoidCallback? onTap;
 
   @override
   Widget build(BuildContext context) {
     return TextField(
+      key: const ValueKey('listing-tile-price'),
       controller: controller,
       readOnly: true,
+      onTap: onTap,
+      // Read-only with no keyboard: a tap is a button press, not a caret.
+      showCursor: false,
+      enableInteractiveSelection: false,
       keyboardType: TextInputType.number,
       style: AppTypography.bodySmSemibold(context.appColors.onSurface),
       decoration: InputDecoration(

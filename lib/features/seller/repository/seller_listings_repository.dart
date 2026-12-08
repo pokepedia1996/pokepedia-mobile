@@ -354,9 +354,23 @@ class SellerListingsRepository {
   Future<String?> unarchive(String slug) =>
       _call('unarchive_listing', {'p_slug': slug});
 
-  /// Ports `restockListing` — adds stock back to a sold-out listing.
+  /// Ports `restockListing` — puts a sold-out or expired listing back on the
+  /// market with [quantity] copies. The server refuses an active listing
+  /// (`invalid_source`): that one changes through [updateListing].
   Future<String?> restock(String slug, int quantity) =>
       _call('restock_listing', {'p_slug': slug, 'p_quantity': quantity});
+
+  /// Changes an active listing's price and/or quantity through
+  /// `update_order_self`, the function web's listing edit calls. Only the
+  /// values given are sent; the server keeps the rest.
+  ///
+  /// [quantity] is the new total for sale (1..99), not an amount to add.
+  Future<String?> updateListing(String slug, {int? price, int? quantity}) =>
+      _call('update_order_self', {
+        'p_slug': slug,
+        if (price != null) 'p_price': price,
+        if (quantity != null) 'p_quantity': quantity,
+      });
 
   Future<String?> setAcceptsOffers(String slug, bool enabled) => _call(
     'set_listing_accepts_offers',
@@ -392,6 +406,23 @@ class SellerListingsRepository {
     'listing_matched' => 'Listing sudah terjual.',
     'has_active_payment' =>
       'Ada pembeli yang sedang membayar listing ini. Coba lagi nanti.',
+    // update_order_self, worded as web's listing edit words them.
+    'order_not_found' => 'Listing tidak ditemukan.',
+    'order_not_editable' => 'Listing ini tidak bisa diedit lagi.',
+    'order_locked_by_buyer' =>
+      'Ada pembeli yang sedang checkout listing ini. Coba lagi sebentar.',
+    'quantity_below_locked' =>
+      'Jumlah baru tidak boleh kurang dari yang sudah terkunci.',
+    'invalid_price' => 'Harga tidak valid.',
+    'duplicate_ask' =>
+      'Kamu sudah punya listing aktif untuk kartu dan kondisi ini.',
+    // restock_listing.
+    'invalid_source' =>
+      'Listing ini masih aktif. Ubah jumlahnya lewat "Ubah harga & stok".',
+    'has_active_match' =>
+      'Pesanan dari listing ini masih berjalan. Coba lagi setelah selesai.',
+    'archived' => 'Kembalikan listing dari arsip dulu.',
+    'trading_disabled' => 'Kartu ini sedang tidak bisa diperjualbelikan.',
     _ => 'Gagal memproses listing ($code).',
   };
 }

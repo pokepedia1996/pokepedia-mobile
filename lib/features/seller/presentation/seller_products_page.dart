@@ -23,6 +23,7 @@ import 'widgets/draft_selection_bar.dart';
 import 'widgets/listing_card_tile.dart';
 import 'widgets/seller_header.dart';
 import 'widgets/draft_card.dart';
+import 'widgets/edit_listing_sheet.dart';
 import '../repository/models/seller_listing.dart';
 import '../repository/seller_listings_repository.dart';
 import '../usecase/offers_notifier.dart';
@@ -154,63 +155,39 @@ class _SellerProductsPageState extends ConsumerState<SellerProductsPage> {
     );
   }
 
-  Future<void> _restock(SellerListing listing) async {
-    final controller = TextEditingController(text: '1');
-    final quantity = await showModalBottomSheet<int>(
-      context: context,
-      isScrollControlled: true,
-      backgroundColor: Theme.of(context).cardColor,
-      shape: const RoundedRectangleBorder(
-        borderRadius: BorderRadius.vertical(top: Radius.circular(AppRadius.xl)),
-      ),
-      builder: (sheetContext) => Padding(
-        padding: EdgeInsets.fromLTRB(
-          20,
-          20,
-          20,
-          20 + MediaQuery.of(sheetContext).viewInsets.bottom,
-        ),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            Text(
-              'Tambah stok',
-              style: AppTypography.h3(context.appColors.onSurface),
-            ),
-            const SizedBox(height: 4),
-            Text(
-              listing.card.name,
-              style: AppTypography.bodySm(context.mutedForeground),
-            ),
-            const SizedBox(height: 16),
-            TextField(
-              controller: controller,
-              autofocus: true,
-              keyboardType: TextInputType.number,
-              decoration: const InputDecoration(labelText: 'Jumlah'),
-            ),
-            const SizedBox(height: 16),
-            ElevatedButton(
-              onPressed: () {
-                final value = int.tryParse(controller.text.trim()) ?? 0;
-                if (value > 0) Navigator.of(sheetContext).pop(value);
-              },
-              child: const Text('Tambah'),
-            ),
-          ],
-        ),
-      ),
-    );
-    controller.dispose();
-    if (quantity == null) return;
+  /// "Ubah harga & stok" on an active listing (`update_order_self`), "Tambah
+  /// stok" on a sold-out or expired one (`restock_listing`). Each function
+  /// refuses the other's listings, so the listing's state picks which.
+  Future<void> _editPriceAndStock(SellerListing listing) async {
+    if (!listing.isEditable && !listing.canRestock) return;
+    // The server refuses every edit while a buyer is checking out a copy.
+    // Said up front rather than after the seller has typed a new price.
+    if (listing.isEditable && listing.qtyLocked > 0) {
+      _toast(
+        'Ada pembeli yang sedang checkout listing ini. Coba lagi sebentar.',
+      );
+      return;
+    }
 
-    await _run(
-      () => ref
-          .read(sellerListingActionsProvider)
-          .restock(listing.slug, quantity),
-      'Stok ditambahkan',
-    );
+    final edit = await showEditListingSheet(context, listing);
+    if (edit == null) return;
+
+    final actions = ref.read(sellerListingActionsProvider);
+    if (listing.isEditable) {
+      await _run(
+        () => actions.updateListing(
+          listing.slug,
+          price: edit.price,
+          quantity: edit.quantity,
+        ),
+        'Listing diperbarui',
+      );
+    } else {
+      await _run(
+        () => actions.restock(listing.slug, edit.quantity!),
+        'Listing dipasang lagi',
+      );
+    }
   }
 
   /// Re-reads the drafts after a card or the bulk menu writes one. Posting a
@@ -623,6 +600,9 @@ class _SellerProductsPageState extends ConsumerState<SellerProductsPage> {
               ),
               onMenu: () => _showListingMenu(listing),
               onEdit: listing.isCustom ? () => _openCustom(listing.slug) : null,
+              onEditPriceAndStock: listing.isEditable || listing.canRestock
+                  ? () => _editPriceAndStock(listing)
+                  : null,
             );
           },
         ),
@@ -790,14 +770,17 @@ class _SellerProductsPageState extends ConsumerState<SellerProductsPage> {
                 context.push(Routes.sellerListingOffers(listing.slug));
               },
             ),
-            ListTile(
-              leading: const Icon(LucideIcons.packagePlus, size: 20),
-              title: const Text('Ubah stok'),
-              onTap: () {
-                Navigator.of(sheet).pop();
-                _restock(listing);
-              },
-            ),
+            if (listing.isEditable || listing.canRestock)
+              ListTile(
+                leading: const Icon(LucideIcons.packagePlus, size: 20),
+                title: Text(
+                  listing.isEditable ? 'Ubah harga & stok' : 'Tambah stok',
+                ),
+                onTap: () {
+                  Navigator.of(sheet).pop();
+                  _editPriceAndStock(listing);
+                },
+              ),
             if (listing.isArchived)
               ListTile(
                 leading: const Icon(LucideIcons.archiveRestore, size: 20),

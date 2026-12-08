@@ -120,6 +120,18 @@ class SellerListing {
   bool get isExpired =>
       expiresAt != null && !expiresAt!.isAfter(DateTime.now());
 
+  /// Price and quantity can be changed in place (`update_order_self`):
+  /// on the market, not archived, not past its expiry.
+  bool get isEditable => !isArchived && status == 'open' && !isExpired;
+
+  /// Sold out or expired: `restock_listing` puts it back on the market with
+  /// a fresh quantity. The same states that function accepts.
+  bool get canRestock =>
+      !isArchived &&
+      (status == 'matched' ||
+          status == 'expired' ||
+          (status == 'open' && isExpired));
+
   /// The bucket this row belongs to, by the same predicates the server uses
   /// (`listing-buckets.ts` / `get_seller_listings_page`).
   SellerListingBucket get bucket {

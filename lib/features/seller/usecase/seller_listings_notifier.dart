@@ -297,6 +297,9 @@ class SellerListingActions {
   Future<String?> restock(String slug, int quantity) =>
       _run(() => _repo.restock(slug, quantity));
 
+  Future<String?> updateListing(String slug, {int? price, int? quantity}) =>
+      _run(() => _repo.updateListing(slug, price: price, quantity: quantity));
+
   Future<String?> setAcceptsOffers(String slug, bool enabled) =>
       _run(() => _repo.setAcceptsOffers(slug, enabled));
 
