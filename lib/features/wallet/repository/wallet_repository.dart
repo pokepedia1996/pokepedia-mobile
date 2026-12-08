@@ -166,6 +166,9 @@ class WalletRepository {
       return 'Nama pemilik tidak boleh kosong';
     }
     if (message.contains('invalid_bank_code')) return 'Pilih bank';
+    if (message.contains('ewallet_not_supported')) {
+      return 'Penarikan ke e-wallet tidak lagi tersedia. Gunakan rekening bank.';
+    }
     if (message.contains('duplicate_destination')) {
       return 'Rekening ini sudah tersimpan';
     }

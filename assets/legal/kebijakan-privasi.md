@@ -61,7 +61,7 @@ Toplo mengumpulkan Data Pribadi Pengguna yang meliputi namun tidak terbatas pada
 - Informasi pengiriman dan nomor resi
 - Data komunikasi antara Pembeli dan Penjual melalui Situs
 
-Toplo **tidak** menyimpan data instrumen pembayaran Pengguna seperti nomor kartu atau detail rekening bank. Data pembayaran dikelola sepenuhnya oleh DOKU dan Xendit selaku penyedia layanan pembayaran pihak ketiga.
+Toplo **tidak** menyimpan data instrumen pembayaran yang digunakan Pengguna untuk membayar, seperti nomor kartu, PIN, kata sandi, atau kredensial akun bank maupun dompet digital. Data pembayaran tersebut dikelola sepenuhnya oleh DOKU, Xendit, dan **WeselAja** (PT Xtra Pembayaran Aman) melalui platform XenithPay selaku penyedia layanan pembayaran pihak ketiga.
 
 ---
 
@@ -97,7 +97,7 @@ Pengguna memahami dan menyetujui bahwa Toplo dapat menggunakan Data Pribadi Peng
 
 Toplo dapat mengungkapkan Data Pribadi Pengguna kepada Pihak Ketiga dalam keadaan-keadaan berikut:
 
-1. **Penyedia layanan pembayaran**, yaitu DOKU dan Xendit, untuk keperluan pemrosesan transaksi pembayaran.
+1. **Penyedia layanan pembayaran**, yaitu DOKU, Xendit, dan **WeselAja** (PT Xtra Pembayaran Aman) melalui platform XenithPay, untuk keperluan pemrosesan transaksi pembayaran dan penarikan Saldo ke rekening bank Pengguna.
 2. **Penyedia jasa pengiriman**, yaitu perusahaan ekspedisi yang digunakan dalam transaksi, untuk keperluan pengiriman Barang kepada Pembeli.
 3. **Penjual**, yaitu informasi pengiriman Pembeli yang diperlukan Penjual untuk memproses dan mengirimkan pesanan.
 4. **Penyedia layanan teknologi**, yaitu pihak ketiga yang mendukung operasional teknis Situs, termasuk layanan hosting, analitik, dan keamanan.
@@ -186,4 +186,4 @@ Toplo akan berupaya merespons setiap pertanyaan atau permintaan dalam jangka wak
 
 ---
 
-*Terakhir diperbarui: 15 November 2026*
+*Terakhir diperbarui: 5 Desember 2026*

@@ -60,6 +60,7 @@ const _tokens = <String, String>{
   'invalid_account_number': 'Nomor rekening tidak valid.',
   'invalid_holder_name': 'Nama pemilik rekening tidak valid.',
   'invalid_bank_code': 'Bank yang dipilih tidak valid.',
+  'ewallet_not_supported': 'Penarikan ke e-wallet tidak lagi tersedia. Gunakan rekening bank.',
   'invalid_status': 'Status ini tidak bisa diubah dari sini.',
   'destination_limit_exceeded': 'Jumlah rekening tersimpan sudah maksimal.',
   'delta_out_of_range': 'Jumlahnya di luar batas yang diizinkan.',
