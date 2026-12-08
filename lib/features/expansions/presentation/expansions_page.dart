@@ -10,7 +10,6 @@ import '../../../core/theme/app_typography.dart';
 import '../../../shared/models/pack_model.dart';
 import '../../../shared/utils/card_filtering.dart';
 import '../../../shared/widgets/app_bottom_nav.dart';
-import '../../../shared/widgets/catalog_language_toggle.dart';
 import '../../../shared/widgets/expansion_list_item.dart';
 import '../../../shared/widgets/pack_card.dart';
 import '../../../shared/widgets/app_loader.dart';
@@ -224,10 +223,9 @@ class _Toolbar extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        const Padding(
-          padding: EdgeInsets.only(bottom: 10),
-          child: CatalogLanguageToggle(),
-        ),
+        // No catalog switch here: the catalog is picked before Pencarian
+        // opens ("Mau lihat TCG apa?"), and tapping the Pencarian tab goes
+        // back there to pick another.
         Row(
           children: [
             _SortButton(sortBy: sortBy, onChanged: onSortChanged),

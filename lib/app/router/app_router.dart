@@ -47,6 +47,7 @@ import '../../features/proposals/presentation/proposals_page.dart';
 import '../../features/proposals/repository/models/proposal_card_group.dart';
 import '../../features/scanner/presentation/scanner_page.dart';
 import '../../features/search/presentation/advanced_search_page.dart';
+import '../../features/search/presentation/pick_tcg_page.dart';
 import '../../features/search/presentation/search_results_page.dart';
 import '../../features/seller/presentation/seller_dashboard_page.dart';
 import '../../features/seller/presentation/store_setup/store_setup_page.dart';
@@ -116,6 +117,12 @@ final appRouter = GoRouter(
         ),
         StatefulShellBranch(
           routes: [
+            // First, so it is the branch's initial location: the Pencarian
+            // tab opens here (see AppShell), and a tile goes on to search.
+            GoRoute(
+              path: Routes.pickTcg,
+              builder: (_, __) => const PickTcgPage(),
+            ),
             GoRoute(
               path: Routes.search,
               // `?q=` arrives from the results page's filter button, which
