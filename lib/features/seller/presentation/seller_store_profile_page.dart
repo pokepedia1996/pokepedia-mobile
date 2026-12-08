@@ -59,7 +59,7 @@ class SellerStoreProfilePage extends ConsumerWidget {
                   icon: LucideIcons.store,
                   title: 'Belum punya toko',
                   description:
-                      'Buka toko dulu di pokepedia.id, lalu kelola dari sini.',
+                      'Buka toko dulu di Toplo, lalu kelola dari sini.',
                 ),
               );
             }

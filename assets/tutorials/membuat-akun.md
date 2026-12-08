@@ -1,9 +1,9 @@
 # Membuat Akun
 
-Buat akun dan mulai berjualan di pokepedia.id dalam beberapa langkah.
+Buat akun dan mulai berjualan di Toplo dalam beberapa langkah.
 
 
-1. Buka **pokepedia.id** → klik **Masuk**.
+1. Buka **Toplo** → klik **Masuk**.
 2. Pilih salah satu cara:
    - Login dengan akun **Google (Gmail)**, atau
    - Masukkan email → buat password → klik **Daftar**.

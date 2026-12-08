@@ -648,7 +648,7 @@ class _ShareSheetState extends ConsumerState<_ShareSheet> {
                         ),
                   const SizedBox(height: 4),
                   Text(
-                    'pokepedia.id',
+                    'Toplo',
                     style: AppTypography.caption(ReferralColors.muted),
                   ),
                 ],
@@ -947,7 +947,7 @@ class ReferralSquareImage extends StatelessWidget {
                           ),
                         ),
                         Text(
-                          'pokepedia.id',
+                          'Toplo',
                           style: GoogleFonts.urbanist(
                             fontSize: 12,
                             color: ReferralColors.muted,
