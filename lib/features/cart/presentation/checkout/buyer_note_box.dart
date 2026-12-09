@@ -69,6 +69,8 @@ class _BuyerNoteBoxState extends State<BuyerNoteBox> {
             decoration: InputDecoration(
               hintText:
                   'Contoh: Mohon dikemas dengan bubble wrap, kartu fragile.',
+              // The theme's hint is body size, larger than the note itself.
+              hintStyle: AppTypography.bodySm(context.mutedForeground),
               counterText: '',
             ),
           ),
