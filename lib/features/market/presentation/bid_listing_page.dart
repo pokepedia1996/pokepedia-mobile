@@ -148,9 +148,10 @@ class BidListingPage extends ConsumerWidget {
                 // The same two market sections the WTS page stacks, in the
                 // same order: what a bid is worth answering is a question
                 // about the card's market, not about the bid.
-                SalesHistorySection(cardId: card.id),
-                const SizedBox(height: 16),
+                // The price trend first, then the sales behind it.
                 MarketActivitySection(cardId: card.id),
+                const SizedBox(height: 16),
+                SalesHistorySection(cardId: card.id),
 
                 const SizedBox(height: 20),
                 Divider(height: 1, color: context.borderColor),

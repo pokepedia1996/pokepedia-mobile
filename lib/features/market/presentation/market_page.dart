@@ -23,6 +23,7 @@ import '../../../shared/widgets/shimmer_box.dart';
 import '../../../shared/widgets/store_card.dart';
 import '../usecase/market_notifier.dart';
 import 'widgets/listing_filter_sheet.dart';
+import 'widgets/listing_rail.dart';
 
 /// Ports `app/market/page.tsx` — marketplace bucket tabs
 /// (Semua/Listing/Buylist/Toko), search, and the listing sort/filter rail
@@ -263,7 +264,6 @@ class _SortFilterBar extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final sort = ref.watch(marketSortProvider);
     final filters = ref.watch(marketFiltersProvider);
-    final colors = context.appColors;
     // Read ahead, so the counts are there when the filter sheet opens.
     ref.watch(bucketProvider);
     ref.watch(catalogScopeProvider);
@@ -272,77 +272,40 @@ class _SortFilterBar extends ConsumerWidget {
     return Padding(
       padding: const EdgeInsets.fromLTRB(16, 8, 16, 0),
 
-      child: SingleChildScrollView(
-        scrollDirection: Axis.horizontal,
-        child: Row(
-          children: [
-            OutlinedButton.icon(
-              onPressed: () => showListingSheet(context, const _SortSheet()),
-              style: _railButton(),
-              icon: const Icon(LucideIcons.arrowUpDown, size: 15),
-              label: Text(
-                sort.labelId,
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-              ),
-            ),
-            const SizedBox(width: 8),
-            OutlinedButton.icon(
-              onPressed: () {
-                ref.invalidate(marketFacetSnapshotsProvider);
-                showListingSheet(
-                  context,
-                  ListingFilterSheet(
-                    initial: ref.read(marketFiltersProvider),
-                    facets: marketFacetsProvider,
-                    approximateCounts: true,
-                    showWishlist: true,
-                    showHideBulk: true,
-                    onApply: (next, _) {
-                      // An unchanged "Terapkan" keeps the feed as it is.
-                      if (next != ref.read(marketFiltersProvider)) {
-                        ref.read(marketFiltersProvider.notifier).state = next;
-                      }
-                    },
-                  ),
-                );
-              },
-              style: filters.activeCount > 0
-                  ? _railButton().copyWith(
-                      foregroundColor: WidgetStatePropertyAll(colors.primary),
-                      side: WidgetStatePropertyAll(
-                        BorderSide(
-                          color: colors.primary.withValues(alpha: 0.4),
-                        ),
-                      ),
-                    )
-                  : _railButton(),
-              icon: const Icon(LucideIcons.listFilter, size: 15),
-              label: Text(
-                filters.activeCount > 0
-                    ? 'Filter (${filters.activeCount})'
-                    : 'Filter',
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-              ),
-            ),
-            const SizedBox(width: 8),
-            const TcgScopeButton(),
-          ],
+      child: ListingRail(
+        sort: ListingSortButton(
+          key: const ValueKey('market-sort-button'),
+          label: sort.labelId,
+          onPressed: () => showListingSheet(context, const _SortSheet()),
         ),
+        filter: ListingFilterButton(
+          key: const ValueKey('market-filter-button'),
+          count: filters.activeCount,
+          onPressed: () {
+            ref.invalidate(marketFacetSnapshotsProvider);
+            showListingSheet(
+              context,
+              ListingFilterSheet(
+                initial: ref.read(marketFiltersProvider),
+                facets: marketFacetsProvider,
+                approximateCounts: true,
+                showWishlist: true,
+                showHideBulk: true,
+                onApply: (next, _) {
+                  // An unchanged "Terapkan" keeps the feed as it is.
+                  if (next != ref.read(marketFiltersProvider)) {
+                    ref.read(marketFiltersProvider.notifier).state = next;
+                  }
+                },
+              ),
+            );
+          },
+        ),
+        tcg: const TcgScopeButton(),
       ),
     );
   }
 }
-
-/// The rail chips are shorter and tighter than a standard button — they
-/// label the grid rather than act on it.
-ButtonStyle _railButton() => OutlinedButton.styleFrom(
-  minimumSize: const Size(0, 34),
-  padding: const EdgeInsets.symmetric(horizontal: 12),
-  tapTargetSize: MaterialTapTargetSize.shrinkWrap,
-  visualDensity: VisualDensity.compact,
-);
 
 /// Ports `SortRadioGroup` — label on the left, radio dot on the right.
 class _SortSheet extends ConsumerWidget {

@@ -14,6 +14,11 @@
 	     Like the Apple Sign-In entitlement above, Associated Domains must also
 	     be enabled on the App ID in the Apple Developer portal, or the links
 	     silently open in Safari instead. -->
+	<!-- Push from the server (FCM over APNs). "development" here; Xcode
+	     writes "production" when the app is archived for TestFlight or the
+	     App Store. Push Notifications must also be enabled on the App ID. -->
+	<key>aps-environment</key>
+	<string>development</string>
 	<key>com.apple.developer.associated-domains</key>
 	<array>
 		<string>applinks:www.toplo.id</string>

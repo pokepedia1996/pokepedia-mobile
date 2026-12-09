@@ -32,6 +32,7 @@ import '../../user/usecase/user_notifier.dart';
 import '../repository/models/store_feedback.dart';
 import '../usecase/market_notifier.dart';
 import 'widgets/listing_filter_sheet.dart';
+import 'widgets/listing_rail.dart';
 import 'widgets/store_share_sheet.dart';
 import '../../moderation/presentation/blocked_user_notice.dart';
 import '../../moderation/presentation/user_safety_menu.dart';
@@ -516,36 +517,25 @@ class _StoreDetailPageState extends ConsumerState<StoreDetailPage> {
                           horizontal: 16,
                           vertical: 8,
                         ),
-                        child: SingleChildScrollView(
-                          scrollDirection: Axis.horizontal,
-                          child: Row(
-                            children: [
-                              OutlinedButton.icon(
-                                onPressed: _pickSort,
-                                icon: const Icon(
-                                  LucideIcons.arrowUpDown,
-                                  size: 15,
-                                ),
-                                label: Text(_sort.labelId),
-                              ),
-                              const SizedBox(width: 8),
-                              _FilterToggle(
-                                count: _activeFilters,
-                                onPressed: () async {
-                                  await _openFilters();
-                                  if (mounted) _resetListingScroll();
-                                },
-                              ),
-                              const SizedBox(width: 8),
-                              OutlinedButton(
-                                onPressed: _pickStoreTcg,
-                                child: Text(
-                                  _scope.codes == null
-                                      ? 'TCG: Semua'
-                                      : 'TCG (${_scope.codes!.length})',
-                                ),
-                              ),
-                            ],
+                        // As Market's: sort on the left, Filter and TCG on
+                        // the right.
+                        child: ListingRail(
+                          sort: ListingSortButton(
+                            key: const ValueKey('store-sort-button'),
+                            label: _sort.labelId,
+                            onPressed: _pickSort,
+                          ),
+                          filter: ListingFilterButton(
+                            key: const ValueKey('store-filter-button'),
+                            count: _activeFilters,
+                            onPressed: () async {
+                              await _openFilters();
+                              if (mounted) _resetListingScroll();
+                            },
+                          ),
+                          tcg: _StoreTcgChip(
+                            scope: _scope,
+                            onPressed: _pickStoreTcg,
                           ),
                         ),
                       ),
@@ -1114,63 +1104,29 @@ class _AboutRow extends StatelessWidget {
   }
 }
 
-/// The filter button, carrying how many filters are on — otherwise a
-/// filtered grid and an empty one look the same.
-class _FilterToggle extends StatelessWidget {
-  const _FilterToggle({required this.count, required this.onPressed});
+/// The store's own TCG scope, on Market's TCG chip. Only this grid: the
+/// account preference is untouched.
+class _StoreTcgChip extends ConsumerWidget {
+  const _StoreTcgChip({required this.scope, required this.onPressed});
 
-  final int count;
-  final VoidCallback? onPressed;
+  final CatalogScope scope;
+  final VoidCallback onPressed;
 
   @override
-  Widget build(BuildContext context) {
-    final colors = context.appColors;
-
-    return Center(
-      child: Material(
-        color: Theme.of(context).cardColor.withValues(alpha: 0.92),
-        shape: CircleBorder(side: BorderSide(color: context.borderColor)),
-        clipBehavior: Clip.antiAlias,
-        child: InkWell(
-          onTap: onPressed,
-          child: SizedBox(
-            width: 40,
-            height: 40,
-            child: Stack(
-              alignment: Alignment.center,
-              children: [
-                Icon(
-                  LucideIcons.slidersHorizontal,
-                  size: 19,
-                  color: onPressed == null
-                      ? context.mutedForeground
-                      : colors.onSurface,
-                ),
-                if (count > 0)
-                  Positioned(
-                    right: 5,
-                    top: 5,
-                    child: Container(
-                      width: 14,
-                      height: 14,
-                      decoration: BoxDecoration(
-                        color: colors.primary,
-                        shape: BoxShape.circle,
-                      ),
-                      alignment: Alignment.center,
-                      child: Text(
-                        '$count',
-                        style: AppTypography.badge(
-                          colors.onPrimary,
-                        ).copyWith(fontSize: 9),
-                      ),
-                    ),
-                  ),
-              ],
-            ),
-          ),
-        ),
-      ),
+  Widget build(BuildContext context, WidgetRef ref) {
+    final catalogs =
+        ref.watch(catalogLanguagesProvider).valueOrNull ?? const [];
+    final codes = scope.codes;
+    return TcgScopeChip(
+      key: const ValueKey('store-tcg-button'),
+      isAll: codes == null,
+      selected: codes == null
+          ? catalogs
+          : [
+              for (final catalog in catalogs)
+                if (codes.contains(catalog.raw)) catalog,
+            ],
+      onPressed: onPressed,
     );
   }
 }

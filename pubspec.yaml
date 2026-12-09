@@ -68,10 +68,16 @@ dependencies:
   image: ^4.9.2
   audioplayers: ^6.8.1
   lucide_icons_flutter: ^3.1.17
-  # OS notifications raised by the app itself. The server's push pipeline is
-  # Web Push (VAPID), which only browsers can receive, so a new row in
-  # `notifications` reaches the app over Realtime and is shown from here.
+  # OS notifications raised by the app itself, for a `notifications` row that
+  # reaches the running app over Realtime.
   flutter_local_notifications: ^19.4.2
+  # Push from the server (`push-notifications` function → FCM → APNs on
+  # iOS), which reaches the app closed too. Firebase is used for nothing
+  # else; its settings are in lib/core/notifications/firebase_config.dart.
+  # Held on 4.x / 16.x (Firebase iOS SDK 12): 5.x / 17.x need SDK 13, which
+  # Swift packages can't resolve next to google_sign_in_ios's GoogleSignIn 9.
+  firebase_core: ^4.15.2
+  firebase_messaging: ^16.7.1
   sign_in_with_apple: ^8.2.0
   crypto: ^3.0.7
   flutter_litert: ^3.9.1

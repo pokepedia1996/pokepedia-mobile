@@ -518,9 +518,10 @@ class _StoreCardListingPageState extends ConsumerState<StoreCardListingPage> {
                 // order. The market data is per card, not per listing, so a
                 // buyer comparing this seller's price against the market
                 // sees exactly what the WTB page shows.
-                SalesHistorySection(cardId: card.id),
-                const SizedBox(height: 16),
+                // The price trend first, then the sales behind it.
                 MarketActivitySection(cardId: card.id),
+                const SizedBox(height: 16),
+                SalesHistorySection(cardId: card.id),
 
                 const SizedBox(height: 20),
                 Divider(height: 1, color: context.borderColor),

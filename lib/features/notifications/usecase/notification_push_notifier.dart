@@ -14,6 +14,7 @@ import '../repository/models/notification_model.dart';
 import 'in_app_banner_notifier.dart';
 import 'notification_route.dart';
 import 'notifications_notifier.dart';
+import 'remote_push_notifier.dart';
 
 /// Turns a new `notifications` row into a notification the phone shows, and a
 /// tap on it into a screen.
@@ -27,9 +28,9 @@ import 'notifications_notifier.dart';
 /// With the app in front, a row shows as the in-app banner rather than an
 /// OS notification — see [deliveryFor].
 ///
-/// What this is not: remote push. The row has to reach a running app, so a
-/// notification raised while the process is dead is not delivered — see
-/// [LocalPush] for what that would take.
+/// A closed app is reached by push from the server instead
+/// ([RemotePushNotifier]); while that is registered, a backgrounded app
+/// leaves the OS notification to it.
 class NotificationPushNotifier extends Notifier<void> {
   RealtimeChannel? _channel;
   StreamSubscription<String>? _taps;
@@ -88,6 +89,7 @@ class NotificationPushNotifier extends Notifier<void> {
       foreground:
           WidgetsBinding.instance.lifecycleState == AppLifecycleState.resumed,
       currentLocation: _currentLocation(),
+      remotePush: ref.read(remotePushRegistrationProvider),
     );
 
     // The list and its badge first: the bell should be right whether or not
@@ -165,7 +167,8 @@ enum NotificationDelivery {
   /// The in-app banner, over whatever screen is up.
   banner,
 
-  /// An OS notification, for an app that is running but not in front.
+  /// An OS notification, for an app that is running but not in front and
+  /// that push from the server doesn't reach.
   system,
 }
 
@@ -174,7 +177,9 @@ enum NotificationDelivery {
 /// [foreground] is whether the app is the one on screen: an OS notification
 /// over the app itself duplicates what a banner says better, and a banner
 /// in a backgrounded app is seen by nobody. [currentLocation] is the
-/// router's location.
+/// router's location. [remotePush] is whether the server's push reaches
+/// this phone: then the OS is showing that one already, and a second from
+/// here would double it.
 ///
 /// A chat message for the conversation already open shows nothing: the
 /// message is on screen as it arrives. Other screens are not live, so a row
@@ -183,10 +188,13 @@ NotificationDelivery deliveryFor(
   NotificationModel notification, {
   required bool foreground,
   required String? currentLocation,
+  bool remotePush = false,
 }) {
   // Already read means it was raised for something the user is looking at.
   if (notification.isRead) return NotificationDelivery.none;
-  if (!foreground) return NotificationDelivery.system;
+  if (!foreground) {
+    return remotePush ? NotificationDelivery.none : NotificationDelivery.system;
+  }
 
   if (notification.type == NotificationType.chatMessage &&
       currentLocation != null) {
