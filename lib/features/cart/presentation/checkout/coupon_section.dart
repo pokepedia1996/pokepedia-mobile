@@ -221,7 +221,11 @@ class _CouponPickerSheet extends ConsumerWidget {
                 borderRadius: BorderRadius.circular(AppRadius.full),
               ),
             ),
-            Padding(
+            // Full width: the sheet's column centres its children, and a
+            // heading only as wide as its text sat in the middle.
+            Container(
+              key: const ValueKey('coupon-sheet-heading'),
+              width: double.infinity,
               padding: const EdgeInsets.fromLTRB(20, 14, 20, 8),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
