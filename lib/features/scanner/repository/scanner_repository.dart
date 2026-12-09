@@ -5,6 +5,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 import '../../../core/network/pokepedia_api.dart';
+import '../../../core/network/pricing_api.dart';
 import '../../../core/providers/supabase_provider.dart';
 import '../../../shared/models/card_model.dart';
 import '../../expansions/repository/models/market_models.dart';
@@ -116,26 +117,23 @@ class ScannerRepository {
     }
   }
 
-  /// Market price for a batch of scanned cards, via the same
-  /// `get_card_prices_by_ids` RPC the card detail page uses.
+  /// Market price for a batch of scanned cards, via the server's pricing
+  /// endpoint (the same one the card detail page uses).
   ///
-  /// Called straight from the app rather than through `/api/scan` because the
+  /// Called separately from `/api/scan` because the
   /// web does the same — its scan timing deliberately ends when the match
   /// returns, so price never delays showing the card.
   Future<Map<int, CardMarketPrice>> fetchPrices(List<int> cardIds) async {
     if (cardIds.isEmpty) return const {};
     try {
-      final rows = await _client.rpc(
-        'get_card_prices_by_ids',
-        params: {'p_card_ids': cardIds},
-      );
+      final rows = await PricingApi(_api).quotes(cardIds);
       final prices = <int, CardMarketPrice>{};
-      for (final row in (rows as List).whereType<Map<String, dynamic>>()) {
+      for (final row in rows) {
         final id = (row['card_id'] as num?)?.toInt();
         if (id != null) prices[id] = CardMarketPrice.fromRow(row);
       }
       return prices;
-    } on PostgrestException catch (e) {
+    } on ApiException catch (e) {
       // A missing price is a dash in the UI, never a failed scan.
       if (kDebugMode) debugPrint('[scan] price fetch failed: ${e.message}');
       return const {};

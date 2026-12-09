@@ -1,4 +1,6 @@
 import 'package:flutter_test/flutter_test.dart';
+import 'package:pokepedia_mobile/core/network/pokepedia_api.dart';
+import 'package:pokepedia_mobile/core/network/pricing_api.dart';
 import 'package:pokepedia_mobile/shared/models/card_model.dart';
 import 'package:pokepedia_mobile/shared/utils/card_pricing.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
@@ -19,16 +21,30 @@ CardModel _card(int id) => CardModel(
   owned: 1,
 );
 
+/// Every request fails the way a rate limit or an outage would.
+class _FailingApi extends PokepediaApi {
+  _FailingApi() : super(SupabaseClient('http://localhost:1', 'anon-key'));
+
+  @override
+  Future<Map<String, dynamic>> postOptionalAuth(
+    String path,
+    Map<String, dynamic> body,
+  ) async => throw const ApiRateLimitedException('Terlalu banyak permintaan.');
+}
+
 void main() {
   test(
-    'an unreachable price RPC leaves the cards unpriced, not thrown',
+    'a failing price endpoint leaves the cards unpriced, not thrown',
     () async {
-      // Nothing is listening on this port, so every chunk fails.
       final client = SupabaseClient('http://localhost:1', 'anon-key');
       addTearDown(client.dispose);
 
       final cards = [for (var i = 1; i <= 900; i++) _card(i)];
-      final priced = await priceCards(client, cards);
+      final priced = await priceCards(
+        client,
+        cards,
+        api: PricingApi(_FailingApi()),
+      );
 
       expect(priced.length, cards.length);
       expect(priced.every((c) => c.marketPrice == null), isTrue);

@@ -1,14 +1,17 @@
 import 'package:flutter/foundation.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
+import '../../core/network/pricing_api.dart';
 import '../models/card_market_price.dart';
 import '../models/card_model.dart';
 
-/// Postgres takes a large array happily, but a URL-encoded RPC body doesn't:
-/// a several-thousand-card collection is chunked rather than sent whole.
-const _priceChunk = 400;
+/// A several-thousand-card collection is chunked rather than sent whole, at
+/// the size the server accepts per request.
+const _priceChunk = pricingQuoteChunk;
 
-/// Prices a batch of cards through `get_card_prices_by_ids`.
+/// Prices a batch of cards through the server's `quotes` endpoint
+/// (`get_card_prices_by_ids` behind it). [api] defaults to the shared one for
+/// [client]; tests pass their own.
 ///
 /// `cards` rows carry no price — the catalog table has none. The card detail
 /// page fetched one price at a time through this same RPC, which is why a
@@ -22,9 +25,11 @@ const _priceChunk = 400;
 /// `source`.
 Future<List<CardModel>> priceCards(
   SupabaseClient client,
-  List<CardModel> cards,
-) async {
+  List<CardModel> cards, {
+  PricingApi? api,
+}) async {
   if (cards.isEmpty) return cards;
+  api ??= pricingApiFor(client);
 
   final ids = {for (final card in cards) card.id}.toList();
   final prices = <int, CardMarketPrice>{};
@@ -45,7 +50,7 @@ Future<List<CardModel>> priceCards(
   for (var i = 0; i < slices.length; i += _maxInFlight) {
     final wave = slices.skip(i).take(_maxInFlight);
     for (final chunk in await Future.wait(
-      wave.map((s) => _fetchChunk(client, s)),
+      wave.map((s) => _fetchChunk(api!, s)),
     )) {
       prices.addAll(chunk);
     }
@@ -70,20 +75,13 @@ const _maxInFlight = 4;
 /// coped with a null price long before this, and the collection behind it
 /// must not fail to load over one bad row.
 Future<Map<int, CardMarketPrice>> _fetchChunk(
-  SupabaseClient client,
+  PricingApi api,
   List<int> ids,
 ) async {
   final prices = <int, CardMarketPrice>{};
   try {
-    final rows = await client.rpc(
-      'get_card_prices_by_ids',
-      params: {'p_card_ids': ids},
-    );
-    if (rows is! List) return prices;
-    for (final row in rows) {
-      if (row is! Map) continue;
+    for (final parsed in await api.quotes(ids)) {
       try {
-        final parsed = Map<String, dynamic>.from(row);
         final id = (parsed['card_id'] as num?)?.toInt();
         if (id != null && parsed['price'] != null) {
           prices[id] = CardMarketPrice.fromRow(parsed);
