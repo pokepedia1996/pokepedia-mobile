@@ -1,3 +1,6 @@
+import 'package:flutter/foundation.dart';
+
+import '../../../../core/catalog/game_filters.dart';
 import '../../../../shared/models/card_model.dart';
 import '../../../../shared/models/pokemon_type.dart';
 import '../../../../shared/utils/card_filtering.dart';
@@ -71,6 +74,7 @@ class AdvancedSearchQuery {
     this.sort = SearchSort.nameAsc,
     this.ownership = OwnershipFilter.all,
     this.language = 'id',
+    this.groups = const {},
   });
 
   final String name;
@@ -91,6 +95,14 @@ class AdvancedSearchQuery {
   final OwnershipFilter ownership;
   final String language;
 
+  /// The multi-TCG form's sections, by game: each narrows only its own
+  /// game's cards — web's `SearchGameGroups`. Unused by the Pokémon-only
+  /// form, which a server without per-game filters still gets.
+  final Map<String, SearchGameGroup> groups;
+
+  int get groupFilterCount =>
+      groups.values.fold<int>(0, (n, group) => n + group.activeCount);
+
   /// Mirrors the web's `hasFilter` guard: with nothing set, the RPC isn't
   /// called at all and the page shows its "start searching" state. Sort,
   /// ownership and language don't count — they shape a search rather than
@@ -107,7 +119,8 @@ class AdvancedSearchQuery {
       retreatMin != null ||
       retreatMax != null ||
       attackCostMin != null ||
-      attackCostMax != null;
+      attackCostMax != null ||
+      groupFilterCount > 0;
 
   /// How many advanced-only facets are set, for the "Filter (3)" badge.
   int get advancedCount =>
@@ -118,7 +131,8 @@ class AdvancedSearchQuery {
       (illustrator.trim().isEmpty ? 0 : 1) +
       (hpMin != null || hpMax != null ? 1 : 0) +
       (retreatMin != null || retreatMax != null ? 1 : 0) +
-      (attackCostMin != null || attackCostMax != null ? 1 : 0);
+      (attackCostMin != null || attackCostMax != null ? 1 : 0) +
+      groupFilterCount;
 
   AdvancedSearchQuery copyWith({
     String? name,
@@ -136,6 +150,7 @@ class AdvancedSearchQuery {
     SearchSort? sort,
     OwnershipFilter? ownership,
     String? language,
+    Map<String, SearchGameGroup>? groups,
   }) {
     return AdvancedSearchQuery(
       name: name ?? this.name,
@@ -157,8 +172,47 @@ class AdvancedSearchQuery {
       sort: sort ?? this.sort,
       ownership: ownership ?? this.ownership,
       language: language ?? this.language,
+      groups: groups ?? this.groups,
     );
   }
+}
+
+/// One game's section of the multi-TCG search form — web's
+/// `SearchGameGroup`: the game's configured filters and its expansions.
+@immutable
+class SearchGameGroup {
+  const SearchGameGroup({this.filters = const {}, this.expansions = const {}});
+
+  static const empty = SearchGameGroup();
+
+  final CatalogFilters filters;
+  final Set<String> expansions;
+
+  /// Web's `countSearchGroupFilters`.
+  int get activeCount =>
+      filters.values.where((v) => v.isActive).length +
+      (expansions.isNotEmpty ? 1 : 0);
+
+  SearchGameGroup withFilter(String key, CatalogFilterValue? value) {
+    final next = {...filters};
+    if (value != null && value.isActive) {
+      next[key] = value;
+    } else {
+      next.remove(key);
+    }
+    return SearchGameGroup(filters: next, expansions: expansions);
+  }
+
+  SearchGameGroup withExpansions(Set<String> expansions) =>
+      SearchGameGroup(filters: filters, expansions: expansions);
+
+  /// The group as `p_game_filters` holds it — web's `groupsForSearchRpc`
+  /// entry.
+  Map<String, Object> toRpc() => {
+    if (filters.values.any((v) => v.isActive))
+      'filters': catalogFiltersToJson(filters),
+    if (expansions.isNotEmpty) 'expansions': expansions.toList()..sort(),
+  };
 }
 
 /// One page of `advanced_search_cards`, which reports the total and whether

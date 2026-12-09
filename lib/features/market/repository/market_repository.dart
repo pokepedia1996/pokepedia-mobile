@@ -1,5 +1,7 @@
 import 'package:supabase_flutter/supabase_flutter.dart';
 
+import '../../../core/catalog/catalog_filter_repository.dart';
+import '../../../core/catalog/tcg_preference.dart';
 import '../../../core/network/pokepedia_api.dart';
 import '../../../shared/models/card_model.dart';
 import '../../../shared/models/listing_model.dart';
@@ -74,39 +76,31 @@ class MarketRepository {
     String query = '',
     MarketSort sort = MarketSort.createdDesc,
     MarketFilters filters = const MarketFilters(),
+    CatalogScope scope = CatalogScope.all,
     MarketCursor? cursor,
     int limit = 40,
   }) async {
-    final side = switch (bucket) {
-      MarketBucket.listing => 'ask',
-      MarketBucket.buylist => 'bid',
-      MarketBucket.all || MarketBucket.toko => null,
-    };
-    final rows =
-        await _client.rpc(
-              'get_recent_marketplace_listings',
-              params: {
-                'p_side': side,
-                'p_search': query.trim().isEmpty ? null : query.trim(),
-                'p_window_hours': 0,
-                'p_include_custom': true,
-                'p_limit': limit,
-                'p_offset': 0,
-                'p_sort': sort.raw,
-                if (cursor != null) ...{
-                  'p_cursor_id': cursor.id,
-                  'p_cursor_created_at': cursor.createdAt
-                      .toUtc()
-                      .toIso8601String(),
-                  // The price modes have no "null cursor" escape in the RPC:
-                  // a partial cursor fails closed and returns nothing, so it
-                  // is always sent alongside the other two.
-                  'p_cursor_price': cursor.price,
-                },
-                ...filters.rpcParams,
-              },
-            )
-            as List;
+    final rows = await _listingRows(
+      {
+        'p_side': _sideOf(bucket),
+        'p_search': query.trim().isEmpty ? null : query.trim(),
+        'p_window_hours': 0,
+        'p_include_custom': true,
+        'p_limit': limit,
+        'p_offset': 0,
+        'p_sort': sort.raw,
+        if (cursor != null) ...{
+          'p_cursor_id': cursor.id,
+          'p_cursor_created_at': cursor.createdAt.toUtc().toIso8601String(),
+          // The price modes have no "null cursor" escape in the RPC: a
+          // partial cursor fails closed and returns nothing, so it is always
+          // sent alongside the other two.
+          'p_cursor_price': cursor.price,
+        },
+      },
+      filters,
+      scope,
+    );
     // Your own listings stay in: the market is where you check how yours
     // sit against everyone else's, and a tile of your own opens with
     // "Kelola listing" rather than a buy button.
@@ -128,20 +122,145 @@ class MarketRepository {
     );
   }
 
-  /// The filter sheet's option lists — `get_marketplace_listing_facets`,
-  /// the same aggregate web reads server-side. It counts what the open
-  /// listings hold, so the sheet can offer every rarity and city that
-  /// actually exists rather than a fixed shortlist.
+  static String? _sideOf(MarketBucket bucket) => switch (bucket) {
+    MarketBucket.listing => 'ask',
+    MarketBucket.buylist => 'bid',
+    // Both sides at once: the RPC reads a null side as "don't filter".
+    MarketBucket.all || MarketBucket.toko => null,
+  };
+
+  /// Set once the server has said it has no `_v2` market reads, so every
+  /// later page goes straight to the ones it does have.
+  static bool _v2Missing = false;
+
+  /// One page of `get_recent_marketplace_listings_v2` — per-game filters and
+  /// the TCG scope — or, on a server without it, of the read it replaces.
+  Future<List> _listingRows(
+    Map<String, dynamic> base,
+    MarketFilters filters,
+    CatalogScope scope,
+  ) async {
+    if (!_v2Missing) {
+      try {
+        return await _client.rpc(
+              'get_recent_marketplace_listings_v2',
+              params: {...base, ...filters.rpcParams(scope)},
+            )
+            as List;
+      } catch (e) {
+        if (!isMissingRpc(e)) rethrow;
+        _v2Missing = true;
+      }
+    }
+    return await _client.rpc(
+          'get_recent_marketplace_listings',
+          params: {...base, ...filters.legacyRpcParams(scope)},
+        )
+        as List;
+  }
+
+  /// The filter sheet's counts — web's `loadListingFacets`: one read for
+  /// the counts every game shares (conditions, cities), and one per game in
+  /// [scope] for its rarities and card types, each counted over that game's
+  /// catalogs only.
   ///
-  /// Counts depend only on the tab, never on the filters chosen inside it,
-  /// which is why this takes a bucket and nothing else.
-  Future<ListingFacets> fetchListingFacets(MarketBucket bucket) async {
-    final side = switch (bucket) {
-      MarketBucket.listing => 'ask',
-      MarketBucket.buylist => 'bid',
-      // Both sides at once: the RPC reads a null side as "don't filter".
-      MarketBucket.all || MarketBucket.toko => null,
-    };
+  /// Counted under the filters in force, as web does, so a rarity the other
+  /// choices leave nothing of shows no count rather than a misleading one.
+  /// On a server without `get_market_filter_facets_v2` it reads the old
+  /// all-in-one counts, which were Pokémon's.
+  Future<MarketFacets> fetchMarketFacets({
+    String? side,
+    String? sellerUserId,
+    MarketFilters filters = const MarketFilters(),
+    String search = '',
+    CatalogScope scope = CatalogScope.all,
+    required List<CardLanguage> catalogs,
+  }) async {
+    if (!_v2Missing) {
+      try {
+        return await _marketFacetsV2(
+          side: side,
+          sellerUserId: sellerUserId,
+          filters: filters,
+          search: search,
+          scope: scope,
+          catalogs: catalogs,
+        );
+      } catch (e) {
+        if (!isMissingRpc(e)) rethrow;
+        _v2Missing = true;
+      }
+    }
+    final legacy = sellerUserId == null
+        ? await fetchListingFacetsForSide(side)
+        : await fetchSellerListingFacets(
+            sellerUserId: sellerUserId,
+            side: side ?? 'ask',
+          );
+    return MarketFacets(
+      general: legacy,
+      byGame: {CardLanguage.pokemonGame: legacy},
+    );
+  }
+
+  Future<MarketFacets> _marketFacetsV2({
+    required String? side,
+    required String? sellerUserId,
+    required MarketFilters filters,
+    required String search,
+    required CatalogScope scope,
+    required List<CardLanguage> catalogs,
+  }) async {
+    final query = filters.facetQuery(search: search);
+    Future<ListingFacets> call(
+      String? game,
+      List<String> languages,
+      List<String> keys,
+    ) async {
+      final json = await _client.rpc(
+        'get_market_filter_facets_v2',
+        params: {
+          'p_game_code': game,
+          'p_side': side,
+          'p_seller_user_id': sellerUserId,
+          'p_query': {
+            ...query,
+            'languages': [...languages]..sort(),
+          },
+          'p_facet_keys': keys,
+        },
+      );
+      if (json is! Map) return ListingFacets.empty;
+      return ListingFacets.fromJson(json.cast<String, dynamic>());
+    }
+
+    final inScope = [
+      for (final catalog in catalogs)
+        if (scope.includes(catalog.raw)) catalog,
+    ];
+    final games = {for (final c in inScope) c.game}.toList();
+    final results = await Future.wait([
+      call(null, scope.codes ?? const [], const ['conditions', 'cities']),
+      for (final game in games)
+        call(
+          game,
+          [
+            for (final c in inScope)
+              if (c.game == game) c.raw,
+          ],
+          const ['rarities', 'categories', 'trainerSubtypes'],
+        ),
+    ]);
+    return MarketFacets(
+      general: results.first,
+      byGame: {for (final (i, game) in games.indexed) game: results[i + 1]},
+      multiGame: true,
+    );
+  }
+
+  /// `get_marketplace_listing_facets`: the whole market's counts for one
+  /// side, from before the TCGs were counted apart.
+  Future<ListingFacets> fetchListingFacetsForSide(String? side) async {
     final json = await _client.rpc(
       'get_marketplace_listing_facets',
       params: {'p_side': side},
@@ -150,20 +269,22 @@ class MarketRepository {
     return ListingFacets.fromJson(json.cast<String, dynamic>());
   }
 
-  Future<List<StoreModel>> fetchStores({String query = ''}) async {
-    final rows =
-        await _client.rpc(
-              'search_stores',
-              params: {
-                'p_search': query.trim().isEmpty ? null : query.trim(),
-                'p_offset': 0,
-                'p_limit': 40,
-                // Most recently listed toko first, ahead of the
-                // top-rated/verified pinning the other sorts keep.
-                'p_sort': 'recent_activity',
-              },
-            )
-            as List;
+  /// Kept for the callers that count a whole tab.
+  Future<ListingFacets> fetchListingFacets(MarketBucket bucket) =>
+      fetchListingFacetsForSide(_sideOf(bucket));
+
+  Future<List<StoreModel>> fetchStores({
+    String query = '',
+    CatalogScope scope = CatalogScope.all,
+  }) async {
+    final rows = await searchStoreRows(_client, {
+      'p_search': query.trim().isEmpty ? null : query.trim(),
+      'p_offset': 0,
+      'p_limit': 40,
+      // Most recently listed toko first, ahead of the top-rated/verified
+      // pinning the other sorts keep.
+      'p_sort': 'recent_activity',
+    }, scope);
     return rows
         .map((r) => StoreModel.fromDirectoryRow(r as Map<String, dynamic>))
         .toList();
@@ -309,27 +430,26 @@ class MarketRepository {
     required String side,
     String? search,
     MarketFilters filters = const MarketFilters(),
+    CatalogScope scope = CatalogScope.all,
     String sort = 'created_desc',
     int offset = 0,
     int limit = storeListingsPageSize,
   }) async {
     final trimmed = search?.trim() ?? '';
-    final rows =
-        await _client.rpc(
-              'get_recent_marketplace_listings',
-              params: {
-                'p_seller_user_id': sellerUserId,
-                'p_side': side,
-                'p_search': trimmed.isEmpty ? null : trimmed,
-                ...filters.rpcParams,
-                'p_sort': sort,
-                'p_window_hours': 0,
-                'p_include_custom': true,
-                'p_limit': limit,
-                'p_offset': offset,
-              },
-            )
-            as List;
+    final rows = await _listingRows(
+      {
+        'p_seller_user_id': sellerUserId,
+        'p_side': side,
+        'p_search': trimmed.isEmpty ? null : trimmed,
+        'p_sort': sort,
+        'p_window_hours': 0,
+        'p_include_custom': true,
+        'p_limit': limit,
+        'p_offset': offset,
+      },
+      filters,
+      scope,
+    );
     return rows
         .map((r) => ListingModel.fromMarketplaceRow(r as Map<String, dynamic>))
         .toList();
@@ -340,8 +460,8 @@ class MarketRepository {
   /// and decodes little more than what is shown.
   static const storeListingsPageSize = 20;
 
-  /// What one seller's listings on one side hold — the counts and options
-  /// behind a storefront's filter sheet. `get_seller_listing_facets` is the
+  /// What one seller's listings on one side hold, from before the TCGs were
+  /// counted apart — [fetchMarketFacets]' fallback. `get_seller_listing_facets` is the
   /// aggregate web's storefront reads, in the same shape as the market's.
   Future<ListingFacets> fetchSellerListingFacets({
     required String sellerUserId,
@@ -630,3 +750,31 @@ class MarketRepository {
 class ListingReportException extends ApiException {
   const ListingReportException(super.message);
 }
+
+/// One page of the store directory: `search_stores_v2`, narrowed to stores
+/// selling something in [scope], or `search_stores` on a server without it.
+/// Shared by the Toko tab and Beranda's store feed.
+Future<List> searchStoreRows(
+  SupabaseClient client,
+  Map<String, dynamic> params,
+  CatalogScope scope,
+) async {
+  if (!_storesV2Missing) {
+    try {
+      return await client.rpc(
+            'search_stores_v2',
+            params: {
+              ...params,
+              if (scope.codes != null) 'p_catalogs': scope.codes,
+            },
+          )
+          as List;
+    } catch (e) {
+      if (!isMissingRpc(e)) rethrow;
+      _storesV2Missing = true;
+    }
+  }
+  return await client.rpc('search_stores', params: params) as List;
+}
+
+bool _storesV2Missing = false;

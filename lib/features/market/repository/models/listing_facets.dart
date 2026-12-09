@@ -64,3 +64,26 @@ extension FacetLookup on List<FacetItem> {
     for (final item in this) item.value: item.count,
   };
 }
+
+/// Every count the market's filter sheet draws on — web's `MarketFacets`.
+///
+/// [general] holds what applies across games (conditions, cities); each
+/// game's section reads its own rarities and card types from [byGame], so a
+/// Marvel rarity never turns up under Pokémon.
+class MarketFacets {
+  const MarketFacets({
+    this.general = ListingFacets.empty,
+    this.byGame = const {},
+    this.multiGame = false,
+  });
+
+  static const empty = MarketFacets();
+
+  final ListingFacets general;
+  final Map<String, ListingFacets> byGame;
+
+  /// Whether the server counted these per game, which is also whether it
+  /// takes the filters only the multi-TCG release knows ("Produk", a
+  /// game's colors and domains).
+  final bool multiGame;
+}

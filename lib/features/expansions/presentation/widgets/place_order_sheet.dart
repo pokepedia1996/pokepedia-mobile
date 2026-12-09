@@ -209,7 +209,9 @@ class _PlaceOrderSheetState extends ConsumerState<_PlaceOrderSheet> {
           ..showSnackBar(
             SnackBar(
               content: Text(
-                _isBid ? 'Bid berhasil dipasang!' : 'Listing WTS berhasil dipasang!',
+                _isBid
+                    ? 'Bid berhasil dipasang!'
+                    : 'Listing WTS berhasil dipasang!',
               ),
             ),
           );
@@ -404,7 +406,7 @@ class _PlaceOrderSheetState extends ConsumerState<_PlaceOrderSheet> {
       return _Blocked(
         message:
             'Nomor HP kamu belum diverifikasi. Verifikasi wajib sebelum '
-            'memasang order — prosesnya lewat WhatsApp di pokepedia.id.',
+            'memasang order — prosesnya lewat WhatsApp di Toplo.',
         actionLabel: 'Verifikasi sekarang',
         onAction: () => _openWeb('/settings'),
       );
@@ -418,7 +420,7 @@ class _PlaceOrderSheetState extends ConsumerState<_PlaceOrderSheet> {
       return _Blocked(
         message:
             'Ask hanya bisa dipasang oleh penjual aktif. Lengkapi profil '
-            'penjual dulu di pokepedia.id.',
+            'penjual dulu di Toplo.',
         actionLabel: 'Buka pengaturan penjual',
         onAction: () => _openWeb('/seller/settings'),
       );

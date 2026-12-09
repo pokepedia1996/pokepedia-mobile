@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:go_router/go_router.dart';
+import 'package:pokepedia_mobile/app/router/routes.dart';
 import 'package:pokepedia_mobile/core/providers/catalog_language_provider.dart';
 import 'package:pokepedia_mobile/core/theme/app_theme.dart';
 import 'package:pokepedia_mobile/features/home/presentation/widgets/home_banner_carousel.dart';
@@ -15,13 +17,16 @@ import 'package:pokepedia_mobile/shared/models/card_model.dart';
 import 'package:pokepedia_mobile/shared/models/listing_model.dart';
 import 'package:pokepedia_mobile/shared/models/pack_model.dart';
 import 'package:pokepedia_mobile/shared/models/store_model.dart';
+import 'package:pokepedia_mobile/core/catalog/tcg_preference.dart';
+
+import 'helpers/tcg_overrides.dart';
 
 /// Beranda's browsing sections: the banners, the newest sets with the
 /// collection's progress through them, and the store shelves that load as
 /// the page is scrolled.
 Widget _app(Widget child, {List<Override> overrides = const []}) =>
     ProviderScope(
-      overrides: overrides,
+      overrides: [...tcgOverrides(), ...overrides],
       child: MaterialApp(
         theme: AppTheme.light,
         home: Scaffold(body: SingleChildScrollView(child: child)),
@@ -88,6 +93,7 @@ class _FakeHomeRepository implements HomeRepository {
 
   final List<StoreShelfPage> pages;
   final offsets = <int>[];
+  final scopes = <CatalogScope>[];
   bool failNext = false;
   int _served = 0;
 
@@ -95,8 +101,10 @@ class _FakeHomeRepository implements HomeRepository {
   Future<StoreShelfPage> fetchStoreShelves({
     int offset = 0,
     int limit = 4,
+    CatalogScope scope = CatalogScope.all,
   }) async {
     offsets.add(offset);
+    scopes.add(scope);
     if (failNext) {
       failNext = false;
       throw Exception('offline');
@@ -137,8 +145,11 @@ void main() {
         _app(
           const LatestReleasesSection(),
           overrides: [
+            ...tcgOverrides(),
             latestReleasesProvider.overrideWith((ref) async => [_pack]),
-            latestReleaseOwnedProvider.overrideWith((ref) async => {'ma6': 1}),
+            latestReleaseOwnedProvider.overrideWith(
+              (ref) async => {latestReleaseKey(_pack): 1},
+            ),
           ],
         ),
       );
@@ -147,6 +158,48 @@ void main() {
       expect(find.text('Lihat Semua'), findsOneWidget);
       expect(find.text('1/203'), findsOneWidget);
       expect(find.text('0%'), findsOneWidget);
+    });
+
+    testWidgets('Lihat Semua opens the TCG picker, as the Pencarian tab does', (
+      tester,
+    ) async {
+      final router = GoRouter(
+        routes: [
+          GoRoute(
+            path: '/',
+            builder: (_, __) => const Scaffold(
+              body: SingleChildScrollView(child: LatestReleasesSection()),
+            ),
+          ),
+          GoRoute(
+            path: Routes.pickTcg,
+            builder: (_, __) => const Text('picker'),
+          ),
+          GoRoute(
+            path: Routes.search,
+            builder: (_, __) => const Text('search'),
+          ),
+        ],
+      );
+      addTearDown(router.dispose);
+      await tester.pumpWidget(
+        ProviderScope(
+          overrides: [
+            ...tcgOverrides(),
+            latestReleasesProvider.overrideWith((ref) async => [_pack]),
+            latestReleaseOwnedProvider.overrideWith((ref) async => null),
+          ],
+          child: MaterialApp.router(
+            theme: AppTheme.light,
+            routerConfig: router,
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Lihat Semua'));
+      await tester.pumpAndSettle();
+      expect(find.text('picker'), findsOneWidget);
+      expect(find.text('search'), findsNothing);
     });
   });
 
@@ -191,13 +244,34 @@ void main() {
   });
 
   group('store shelves', () {
+    test('every TCG, whatever the market is narrowed to', () async {
+      final repo = _FakeHomeRepository([
+        StoreShelfPage(shelves: [_shelf('A')], nextOffset: 4, hasMore: true),
+        StoreShelfPage(shelves: [_shelf('B')], nextOffset: 6, hasMore: false),
+      ]);
+      final container = ProviderContainer(
+        overrides: [
+          ...tcgOverrides(preference: const ['mv-id']),
+          homeRepositoryProvider.overrideWithValue(repo),
+        ],
+      );
+      addTearDown(container.dispose);
+
+      await container.read(storeShelvesProvider.future);
+      await container.read(storeShelvesProvider.notifier).loadMore();
+      expect(repo.scopes, [CatalogScope.all, CatalogScope.all]);
+    });
+
     test('pages through the directory until it runs out', () async {
       final repo = _FakeHomeRepository([
         StoreShelfPage(shelves: [_shelf('A')], nextOffset: 4, hasMore: true),
         StoreShelfPage(shelves: [_shelf('B')], nextOffset: 6, hasMore: false),
       ]);
       final container = ProviderContainer(
-        overrides: [homeRepositoryProvider.overrideWithValue(repo)],
+        overrides: [
+          ...tcgOverrides(),
+          homeRepositoryProvider.overrideWithValue(repo),
+        ],
       );
       addTearDown(container.dispose);
 
@@ -219,7 +293,10 @@ void main() {
         StoreShelfPage(shelves: [_shelf('B')], nextOffset: 8, hasMore: true),
       ]);
       final container = ProviderContainer(
-        overrides: [homeRepositoryProvider.overrideWithValue(repo)],
+        overrides: [
+          ...tcgOverrides(),
+          homeRepositoryProvider.overrideWithValue(repo),
+        ],
       );
       addTearDown(container.dispose);
 
@@ -252,7 +329,10 @@ void main() {
       await tester.pumpWidget(
         _app(
           const StoreShelvesSection(),
-          overrides: [homeRepositoryProvider.overrideWithValue(repo)],
+          overrides: [
+            ...tcgOverrides(),
+            homeRepositoryProvider.overrideWithValue(repo),
+          ],
         ),
       );
       expect(find.text('Memuat toko lainnya...'), findsOneWidget);

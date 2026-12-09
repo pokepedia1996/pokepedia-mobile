@@ -26,7 +26,12 @@ class AppShell extends ConsumerStatefulWidget {
 
   /// The nav's own list, so the paths the pill navigates to and the ones the
   /// shell treats as tab roots can't drift apart.
-  static final _tabRootPaths = AppBottomNav.tabPaths.toSet();
+  static final _tabRootPaths = {...AppBottomNav.tabPaths, Routes.pickTcg};
+
+  /// Pencarian. Its tab always opens on the TCG picker ([Routes.pickTcg]),
+  /// as web's nav link always goes to `/tcg`: search is one TCG at a time,
+  /// so the TCG is asked for first.
+  static final _searchTabIndex = AppBottomNav.tabPaths.indexOf(Routes.search);
 
   static final _accountTabIndex = AppBottomNav.tabPaths.indexOf(Routes.account);
 
@@ -118,7 +123,11 @@ class _AppShellState extends ConsumerState<AppShell> {
 
                 navigationShell.goBranch(
                   index,
-                  initialLocation: index == navigationShell.currentIndex,
+                  // Pencarian's initial location is the TCG picker, so this
+                  // opens it from any tab, not the search last left open.
+                  initialLocation:
+                      index == navigationShell.currentIndex ||
+                      index == AppShell._searchTabIndex,
                 );
               },
             )

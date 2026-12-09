@@ -164,6 +164,20 @@ const indonesianBanks = <({String code, String name})>[
   (code: 'ID_SHOPEEPAY', name: 'ShopeePay'),
 ];
 
+const _ewalletCodes = {'ID_OVO', 'ID_DANA', 'ID_SHOPEEPAY'};
+
+/// What a seller can pick when adding or editing a payout account: banks only.
+/// Our Xenith agreement pays out to bank accounts, not OVO, DANA or ShopeePay.
+/// E-wallets stay in [indonesianBanks] so accounts saved before still get a
+/// label. Mirrors `PAYOUT_ACCOUNT_OPTIONS` on the web.
+final payoutAccountOptions = [
+  for (final bank in indonesianBanks)
+    if (!_ewalletCodes.contains(bank.code)) bank,
+];
+
+bool isPayoutAccountOption(String? code) =>
+    payoutAccountOptions.any((bank) => bank.code == code);
+
 String bankLabel(String code) {
   for (final bank in indonesianBanks) {
     if (bank.code == code) return bank.name;

@@ -18,6 +18,7 @@ import '../../../portfolio/presentation/widgets/portfolio_picker_sheet.dart';
 import '../../repository/models/portfolio_value.dart';
 import '../../usecase/home_preferences.dart';
 import '../../usecase/portfolio_value_notifier.dart';
+import 'portfolio_game_split.dart';
 import 'portfolio_value_chart.dart';
 
 /// Holdings listed under "Nilai tertinggi" when the card is open.
@@ -48,9 +49,10 @@ TextStyle _amountStyle(Color color) => TextStyle(
 /// The top of Beranda: the selected portfolio's worth and how it has moved,
 /// opening onto its history chart and the holdings carrying most of it.
 ///
-/// Shut, it is one row — the portfolio, its value, the move over the chosen
-/// range and the toggle. Open, the chart with its range switch and the top
-/// three holdings follow. The eye hides every rupiah figure on the card.
+/// Shut, it is the portfolio, its value, the move over the chosen range and
+/// the toggle, then how the value splits across games. Open, the chart with
+/// its range switch and the top three holdings follow. The eye hides every
+/// rupiah figure on the card.
 class PortfolioValueSection extends ConsumerWidget {
   const PortfolioValueSection({super.key});
 
@@ -62,6 +64,7 @@ class PortfolioValueSection extends ConsumerWidget {
     final palette = DesignPalette.of(context);
     final expanded = ref.watch(portfolioCardExpandedProvider);
     final hidden = ref.watch(hidePortfolioValuesProvider);
+    final split = ref.watch(portfolioGameSplitProvider);
 
     return Padding(
       padding: const EdgeInsets.symmetric(horizontal: 16),
@@ -80,6 +83,10 @@ class PortfolioValueSection extends ConsumerWidget {
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
               _Summary(expanded: expanded, hidden: hidden),
+              if (split.isNotEmpty) ...[
+                const SizedBox(height: 14),
+                PortfolioGameSplit(shares: split),
+              ],
               if (expanded) ...[
                 const SizedBox(height: 14),
                 PortfolioValueChart(height: 110, hideValues: hidden),
@@ -181,12 +188,12 @@ class _Summary extends ConsumerWidget {
             4 +
             16 +
             8 +
-            24;
+            23;
         final figureWidth = measure(figure, _amountStyle(palette.ink));
         // Pill padding and icon, then the gaps and the toggle.
         final pillWidth = moveText == null
             ? 0
-            : 10 + 8 + 13 + 4 + measure(moveText, _MovePill.style) + 8;
+            : 10 + 8 + 12 + 4 + measure(moveText, _MovePill.style) + 8;
         final needed =
             (nameWidth > figureWidth ? nameWidth : figureWidth) +
             pillWidth +
@@ -295,7 +302,7 @@ class _MovePill extends StatelessWidget {
         children: [
           Icon(
             up ? LucideIcons.trendingUp : LucideIcons.trendingDown,
-            size: 13,
+            size: 12,
             color: foreground,
           ),
           const SizedBox(width: 4),
@@ -330,7 +337,7 @@ class _ExpandToggle extends StatelessWidget {
           ),
           child: Icon(
             expanded ? LucideIcons.chevronUp : LucideIcons.chevronDown,
-            size: 16,
+            size: 18,
             color: palette.ink,
           ),
         ),
@@ -362,7 +369,7 @@ class _IconTap extends StatelessWidget {
         radius: 18,
         child: Padding(
           padding: const EdgeInsets.all(4),
-          child: Icon(icon, size: 16, color: color),
+          child: Icon(icon, size: 15, color: color),
         ),
       ),
     );
@@ -432,8 +439,7 @@ class _RangeTabs extends StatelessWidget {
 }
 
 /// "Nilai tertinggi": the three holdings worth the most, then a way to the
-/// rest. Read only while the card is open — it is a full read of the
-/// portfolio, which the shut card has no use for.
+/// rest.
 class _TopHoldings extends ConsumerWidget {
   const _TopHoldings({required this.hidden});
 

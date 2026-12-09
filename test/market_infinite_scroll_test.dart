@@ -6,6 +6,9 @@ import 'package:pokepedia_mobile/features/market/usecase/market_notifier.dart';
 import 'package:pokepedia_mobile/shared/models/card_condition.dart';
 import 'package:pokepedia_mobile/shared/models/card_model.dart';
 import 'package:pokepedia_mobile/shared/models/listing_model.dart';
+import 'package:pokepedia_mobile/core/catalog/tcg_preference.dart';
+
+import 'helpers/tcg_overrides.dart';
 
 /// The feed used to be one hardcoded page of 40 at `p_offset: 0` — nothing
 /// could reach row 41. It pages by keyset cursor now, because a feed people
@@ -50,6 +53,7 @@ class _FakeRepo implements MarketRepository {
     String query = '',
     MarketSort sort = MarketSort.createdDesc,
     MarketFilters filters = const MarketFilters(),
+    CatalogScope scope = CatalogScope.all,
     MarketCursor? cursor,
     int limit = 40,
   }) async {
@@ -81,7 +85,10 @@ MarketListingsPage _page(List<int> ids, {required bool hasNext}) {
 
 ProviderContainer _container(_FakeRepo repo) {
   final container = ProviderContainer(
-    overrides: [marketRepositoryProvider.overrideWithValue(repo)],
+    overrides: [
+      ...tcgOverrides(),
+      marketRepositoryProvider.overrideWithValue(repo),
+    ],
   );
   addTearDown(container.dispose);
   return container;

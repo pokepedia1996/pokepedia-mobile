@@ -8,6 +8,7 @@ import 'package:pokepedia_mobile/features/market/repository/models/listing_facet
 import 'package:pokepedia_mobile/features/market/repository/models/market_page.dart';
 import 'package:pokepedia_mobile/features/market/usecase/market_notifier.dart';
 import 'package:pokepedia_mobile/shared/models/store_model.dart';
+import 'package:pokepedia_mobile/core/catalog/tcg_preference.dart';
 
 class _FakeRepo implements MarketRepository {
   @override
@@ -16,6 +17,7 @@ class _FakeRepo implements MarketRepository {
     String query = '',
     MarketSort sort = MarketSort.createdDesc,
     MarketFilters filters = const MarketFilters(),
+    CatalogScope scope = CatalogScope.all,
     MarketCursor? cursor,
     int limit = 40,
   }) async => const MarketListingsPage.empty();
@@ -36,7 +38,10 @@ class _FakeRepo implements MarketRepository {
       );
 
   @override
-  Future<List<StoreModel>> fetchStores({String query = ''}) async => const [];
+  Future<List<StoreModel>> fetchStores({
+    String query = '',
+    CatalogScope scope = CatalogScope.all,
+  }) async => const [];
 
   @override
   noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);

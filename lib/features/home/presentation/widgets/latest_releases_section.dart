@@ -4,14 +4,17 @@ import 'package:go_router/go_router.dart';
 import 'package:google_fonts/google_fonts.dart';
 
 import '../../../../app/router/routes.dart';
+import '../../../../core/providers/catalog_language_provider.dart';
 import '../../../../core/theme/design_palette.dart';
+import '../../../../shared/models/card_model.dart';
+import '../../../../shared/widgets/card_language_badge.dart';
 import '../../../../shared/models/pack_model.dart';
 import '../../../../shared/widgets/app_network_image.dart';
 import '../../usecase/home_notifier.dart';
 import 'home_section_header.dart';
 
-/// "Jelajahi Rilis Terbaru": the newest sets in the catalog being browsed,
-/// each with how much of it the reader's main collection holds.
+/// "Jelajahi Rilis Terbaru": the newest sets of every TCG, each with how
+/// much of it the reader's main collection holds.
 class LatestReleasesSection extends ConsumerWidget {
   const LatestReleasesSection({super.key});
 
@@ -28,7 +31,9 @@ class LatestReleasesSection extends ConsumerWidget {
           padding: const EdgeInsets.symmetric(horizontal: 16),
           child: HomeSectionHeader(
             title: 'Jelajahi Rilis Terbaru',
-            onSeeAll: () => context.go(Routes.search),
+            // Where the Pencarian tab opens: the sets above are every TCG's,
+            // so the TCG is picked before a catalog is shown.
+            onSeeAll: () => context.go(Routes.pickTcg),
           ),
         ),
         const SizedBox(height: 20),
@@ -50,7 +55,18 @@ class LatestReleasesSection extends ConsumerWidget {
                     pack: pack,
                     // Null signed out: no progress drawn, rather than a 0/N
                     // that reads as the reader's own.
-                    owned: owned == null ? null : (owned[pack.slug] ?? 0),
+                    owned: owned == null
+                        ? null
+                        : (owned[latestReleaseKey(pack)] ?? 0),
+                    // The expansion page reads the catalog being browsed,
+                    // and this set may be another TCG's: switch to its
+                    // catalog first, or the page finds nothing.
+                    onTap: () {
+                      ref
+                          .read(catalogLanguageProvider.notifier)
+                          .set(CardLanguage.fromRaw(pack.language));
+                      context.push(Routes.packDetail(pack.slug));
+                    },
                   ),
                 ],
               ],
@@ -66,9 +82,12 @@ class LatestReleasesSection extends ConsumerWidget {
 /// through it.
 @visibleForTesting
 class ReleaseCard extends StatelessWidget {
-  const ReleaseCard({super.key, required this.pack, this.owned});
+  const ReleaseCard({super.key, required this.pack, this.owned, this.onTap});
 
   final PackModel pack;
+
+  /// Opens the set. Null opens it in the catalog being browsed.
+  final VoidCallback? onTap;
 
   /// Cards of [pack] the main collection holds; null when there is no
   /// collection to measure (signed out).
@@ -82,7 +101,7 @@ class ReleaseCard extends StatelessWidget {
     final share = held == null || total == 0 ? 0.0 : held / total;
 
     return GestureDetector(
-      onTap: () => context.push(Routes.packDetail(pack.slug)),
+      onTap: onTap ?? () => context.push(Routes.packDetail(pack.slug)),
       child: Container(
         width: 220,
         padding: const EdgeInsets.all(14),
@@ -124,6 +143,12 @@ class ReleaseCard extends StatelessWidget {
               constraints: const BoxConstraints(minHeight: 38),
               child: Row(
                 children: [
+                  // Which catalog: the row mixes every TCG's sets.
+                  CardLanguageBadge(
+                    language: CardLanguage.fromRaw(pack.language),
+                    size: 14,
+                  ),
+                  const SizedBox(width: 5),
                   Container(
                     padding: const EdgeInsets.symmetric(
                       horizontal: 6,

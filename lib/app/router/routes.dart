@@ -23,6 +23,10 @@ class Routes {
   // Search (opened from AppTopBar, not a bottom-nav tab).
   static const search = '/advanced-search';
 
+  /// "Mau lihat TCG apa?" — where the Pencarian tab opens, as web's nav
+  /// opens `/tcg`. Picking a TCG goes on to [search].
+  static const pickTcg = '/tcg';
+
   /// Advanced search opened on a query, carrying what was typed instead of
   /// dropping it.
   static String searchQuery(String query) =>

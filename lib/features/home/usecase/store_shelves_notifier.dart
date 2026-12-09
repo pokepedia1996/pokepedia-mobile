@@ -1,5 +1,7 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../../core/catalog/tcg_preference.dart';
+
 import '../repository/models/store_shelf.dart';
 import 'home_notifier.dart';
 
@@ -40,9 +42,16 @@ class StoreShelvesState {
 /// The store shelves at the foot of Beranda, a page of stores at a time:
 /// the first with the page, the rest as the reader scrolls to the end.
 class StoreShelvesNotifier extends AsyncNotifier<StoreShelvesState> {
+  /// Every TCG's listings, whatever the TCG preference narrows the market
+  /// to: a shelf is a look into the whole shop, as its storefront is, and a
+  /// shop of 344 listings showed one Marvel pack.
+  static const _scope = CatalogScope.all;
+
   @override
   Future<StoreShelvesState> build() async {
-    final page = await ref.read(homeRepositoryProvider).fetchStoreShelves();
+    final page = await ref
+        .read(homeRepositoryProvider)
+        .fetchStoreShelves(scope: _scope);
     return StoreShelvesState(
       shelves: page.shelves,
       nextOffset: page.nextOffset,
@@ -64,7 +73,7 @@ class StoreShelvesNotifier extends AsyncNotifier<StoreShelvesState> {
     try {
       final page = await ref
           .read(homeRepositoryProvider)
-          .fetchStoreShelves(offset: current.nextOffset);
+          .fetchStoreShelves(offset: current.nextOffset, scope: _scope);
       state = AsyncData(
         current.copyWith(
           shelves: [...current.shelves, ...page.shelves],

@@ -148,7 +148,13 @@ class CardLanguage {
     required this.labelId,
     this.iconUrl,
     this.inScanner = false,
+    this.game = pokemonGame,
+    this.sortOrder = 0,
   });
+
+  /// `catalog_categories.game` for Pokémon, the game every catalog belonged
+  /// to before the other TCGs arrived.
+  static const pokemonGame = 'pokemon';
 
   /// The code stored in `cards.language` and sent in `p_card_languages`.
   final String raw;
@@ -167,12 +173,23 @@ class CardLanguage {
   /// Whether the card scanner's index covers it. CN is not in it yet.
   final bool inScanner;
 
+  /// Which TCG the catalog belongs to (`catalog_categories.game`): Pokémon
+  /// has one catalog per language, Marvel Hero Rush and Riftbound one each.
+  final String game;
+
+  /// `catalog_categories.sort_order`: the order the web lists catalogs in,
+  /// which also decides the order of the games.
+  final int sortOrder;
+
+  bool get isPokemon => game == pokemonGame;
+
   static const id = CardLanguage(
     raw: 'id',
     shortLabel: 'ID',
     labelId: 'Indonesia',
     iconUrl: '/flags/id.svg',
     inScanner: true,
+    sortOrder: 1,
   );
   static const en = CardLanguage(
     raw: 'en',
@@ -180,6 +197,7 @@ class CardLanguage {
     labelId: 'English',
     iconUrl: '/flags/us.svg',
     inScanner: true,
+    sortOrder: 2,
   );
   static const jp = CardLanguage(
     raw: 'jp',
@@ -187,12 +205,14 @@ class CardLanguage {
     labelId: 'Japan',
     iconUrl: '/flags/jp.svg',
     inScanner: true,
+    sortOrder: 3,
   );
   static const cn = CardLanguage(
     raw: 'cn',
     shortLabel: 'CN',
     labelId: 'China',
     iconUrl: '/flags/cn.svg',
+    sortOrder: 4,
   );
 
   /// The catalogs this build knows on its own, in the switch's order.
@@ -221,10 +241,15 @@ class CardLanguage {
     for (final language in [..._known, ...builtIn]) {
       if (language.raw == code) return language;
     }
+    // Another TCG's catalogs are coded `<game>-<language>` (`mh-id`,
+    // `rb-en`); Pokémon's are the bare language. Before the server's list
+    // arrives that is the only hint of which game a code belongs to.
+    final dash = code.indexOf('-');
     return CardLanguage(
       raw: code,
-      shortLabel: code.toUpperCase(),
+      shortLabel: (dash < 0 ? code : code.substring(dash + 1)).toUpperCase(),
       labelId: code.toUpperCase(),
+      game: dash < 0 ? pokemonGame : code.substring(0, dash),
     );
   }
 
@@ -234,12 +259,15 @@ class CardLanguage {
     if (code == null || code.isEmpty) return null;
     final label = (row['label'] as String?)?.trim();
     final name = (row['name'] as String?)?.trim();
+    final game = (row['game'] as String?)?.trim().toLowerCase();
     return CardLanguage(
       raw: code,
       shortLabel: label == null || label.isEmpty ? code.toUpperCase() : label,
       labelId: name == null || name.isEmpty ? code.toUpperCase() : name,
       iconUrl: row['icon_url'] as String?,
       inScanner: row['in_scanner'] as bool? ?? false,
+      game: game == null || game.isEmpty ? pokemonGame : game,
+      sortOrder: (row['sort_order'] as num?)?.toInt() ?? 0,
     );
   }
 
@@ -429,6 +457,8 @@ class CardModel {
     this.owned = 0,
     this.imageUrl,
     this.isCustom = false,
+    this.categoryRaw,
+    this.attributes = const {},
   });
 
   /// The stand-in for a custom listing: the seller's own title and first
@@ -491,6 +521,22 @@ class CardModel {
   /// A custom listing's stand-in (see [CardModel.custom]) rather than a row
   /// of the catalog.
   final bool isCustom;
+
+  /// `cards.category` as stored: for another TCG, its own first card type
+  /// ("Character", "Unit"), which [category] can't hold.
+  final String? categoryRaw;
+
+  /// Another TCG's card data (`card_game_data.attributes`, which `details`
+  /// mirrors): Marvel's power, level and colors, Riftbound's might and
+  /// domains. Empty for Pokémon, whose data is [details].
+  final Map<String, dynamic> attributes;
+
+  /// The TCG the card belongs to — its catalog's game.
+  String get game => language.game;
+
+  /// Whether this is a Pokémon card, the only game [details] and
+  /// [category] describe.
+  bool get isPokemonGame => language.isPokemon;
 
   /// Convenience alias — most UI code just wants the display name.
   String get name => nameId;
@@ -562,6 +608,8 @@ class CardModel {
     owned: owned ?? this.owned,
     imageUrl: imageUrl,
     isCustom: isCustom,
+    categoryRaw: categoryRaw,
+    attributes: attributes,
   );
 
   /// Maps a `cards` row (optionally with an embedded `expansions` join) as
@@ -570,6 +618,15 @@ class CardModel {
   factory CardModel.fromRow(Map<String, dynamic> row) {
     final expansionCode = row['expansion_code'] as String? ?? '';
     final rarityRaw = row['rarity'] as String?;
+    final language = CardLanguage.fromRaw(row['language'] as String?);
+    final gameCode = row['game_code'] as String?;
+    // Another TCG's `details` is its own attributes, not Pokémon's fields:
+    // read as Pokémon details it would turn up as HP and attacks that
+    // aren't there — web's `mapParsedCardRow` skips it the same way.
+    final otherGame = gameCode != null
+        ? gameCode != CardLanguage.pokemonGame
+        : !language.isPokemon;
+    final rawDetails = row['attributes'] ?? row['details'];
     return CardModel(
       id: row['id'] as int,
       category: CardCategoryX.fromRaw(row['category'] as String?),
@@ -582,10 +639,16 @@ class CardModel {
           : rarityRaw,
       regulationMark: row['regulation_mark'] as String?,
       illustrator: row['illustrator'] as String?,
-      language: CardLanguage.fromRaw(row['language'] as String?),
+      language: language,
       variant: row['variant'] as String? ?? 'normal',
-      details: CardDetails.fromJson(row['details'] as Map<String, dynamic>?),
+      details: otherGame
+          ? const CardDetails()
+          : CardDetails.fromJson(row['details'] as Map<String, dynamic>?),
       imageUrl: proxyImageUrl(row['image_url'] as String?),
+      categoryRaw: row['category'] as String?,
+      attributes: otherGame && rawDetails is Map
+          ? rawDetails.cast<String, dynamic>()
+          : const {},
     );
   }
 }

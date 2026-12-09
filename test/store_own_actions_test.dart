@@ -13,6 +13,8 @@ import 'package:pokepedia_mobile/shared/models/store_model.dart';
 import 'package:pokepedia_mobile/shared/widgets/cart_app_bar_button.dart';
 import 'package:supabase_flutter/supabase_flutter.dart' show RealtimeChannel;
 
+import 'helpers/tcg_overrides.dart';
+
 /// A seller browsing their own storefront was offered both a Follow button
 /// that `follow_shop` refuses (`cannot_follow_self`) and a Chat button with
 /// nobody on the other end.
@@ -68,6 +70,7 @@ Future<void> _pump(WidgetTester tester, AppUser? viewer) async {
   await tester.pumpWidget(
     ProviderScope(
       overrides: [
+        ...tcgOverrides(),
         authProvider.overrideWith(() => _FakeAuth(viewer)),
         storeDetailProvider('toko-ash').overrideWith((ref) async => _store),
         storeListingsProvider('toko-ash').overrideWith((ref) async => []),

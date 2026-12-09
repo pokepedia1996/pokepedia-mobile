@@ -89,3 +89,57 @@ class PortfolioHolding {
   /// What this line is worth — the number the row shows on the right.
   int get value => unitPrice * quantity;
 }
+
+/// One game's slice of the portfolio, for the bar under the headline.
+class PortfolioGameShare {
+  const PortfolioGameShare({
+    required this.game,
+    required this.value,
+    required this.percent,
+  });
+
+  /// `catalog_categories.game` — `pokemon`, `riftbound`, `marvel`.
+  final String game;
+  final int value;
+
+  /// Whole percent. The slices always add up to 100, so a small one can be
+  /// 0 while still holding something.
+  final int percent;
+}
+
+/// [holdings] split by game, biggest first, with whole percents that add up
+/// to 100 (largest remainder, so rounding never shows 99% or 101%).
+///
+/// Unpriced holdings are worth nothing here and a game holding only those is
+/// left out: a slice the bar can't size would only be a gap.
+List<PortfolioGameShare> splitByGame(Iterable<PortfolioHolding> holdings) {
+  final byGame = <String, int>{};
+  for (final holding in holdings) {
+    final value = holding.value;
+    if (value <= 0) continue;
+    final game = holding.language.game;
+    byGame[game] = (byGame[game] ?? 0) + value;
+  }
+  final total = byGame.values.fold(0, (sum, v) => sum + v);
+  if (total == 0) return const [];
+
+  final games = byGame.entries.toList()
+    ..sort((a, b) => b.value.compareTo(a.value));
+  final exact = [for (final e in games) e.value * 100 / total];
+  final percents = [for (final p in exact) p.floor()];
+  var left = 100 - percents.fold(0, (sum, p) => sum + p);
+  final byRemainder = List.generate(
+    games.length,
+    (i) => i,
+  )..sort((a, b) => (exact[b] - percents[b]).compareTo(exact[a] - percents[a]));
+  for (final i in byRemainder) {
+    if (left == 0) break;
+    percents[i]++;
+    left--;
+  }
+
+  return [
+    for (final (i, e) in games.indexed)
+      PortfolioGameShare(game: e.key, value: e.value, percent: percents[i]),
+  ];
+}

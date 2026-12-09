@@ -131,7 +131,7 @@ Toplo berwenang, tanpa pemberitahuan sebelumnya, melakukan tindakan-tindakan yan
 
 ## E. Pembayaran
 
-Toplo menyediakan metode pembayaran melalui: (i) **QRIS** (Quick Response Code Indonesian Standard); dan (ii) **Virtual Account (VA)** bank yang tersedia, yang seluruhnya diproses oleh **DOKU** dan/atau **Xendit** selaku penyedia layanan pembayaran pihak ketiga. Toplo tidak menyimpan data instrumen pembayaran Pengguna.
+Toplo menyediakan metode pembayaran melalui: (i) **QRIS** (Quick Response Code Indonesian Standard); dan (ii) **Virtual Account (VA)** bank yang tersedia, yang seluruhnya diproses oleh **DOKU**, **Xendit**, dan/atau **WeselAja** (PT Xtra Pembayaran Aman) melalui platform XenithPay selaku penyedia layanan pembayaran pihak ketiga. Toplo tidak menyimpan data instrumen pembayaran Pengguna.
 
 Pengguna memahami dan menyetujui bahwa masalah keterlambatan proses pembayaran yang disebabkan oleh pihak penyedia layanan pembayaran atau bank adalah tanggung jawab Pengguna secara pribadi dan di luar tanggung jawab Toplo.
 
@@ -290,4 +290,4 @@ Website: www.pokepedia.id
 
 ---
 
-*Terakhir diperbarui: 15 November 2026*
+*Terakhir diperbarui: 5 Desember 2026*

@@ -1,10 +1,14 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:pokepedia_mobile/features/market/repository/market_repository.dart';
+import 'package:pokepedia_mobile/features/market/usecase/market_filters.dart';
 import 'package:pokepedia_mobile/features/market/usecase/market_notifier.dart';
 import 'package:pokepedia_mobile/shared/models/card_condition.dart';
 import 'package:pokepedia_mobile/shared/models/card_model.dart';
 import 'package:pokepedia_mobile/shared/models/listing_model.dart';
+import 'package:pokepedia_mobile/core/catalog/tcg_preference.dart';
+
+import 'helpers/tcg_overrides.dart';
 
 /// A storefront used to load its 100 newest listings and search inside
 /// them, so a shop with 2,000 answered "spinarak" with "Tidak ada kartu yang
@@ -38,6 +42,7 @@ ListingModel _listing(int i, String name) => ListingModel(
 class _FakeMarket implements MarketRepository {
   final asked = <({String? search, String side, int offset})>[];
   final askedFilters = <MarketFilters>[];
+  final askedScopes = <CatalogScope>[];
 
   late final shop = [
     for (var i = 0; i < 2160; i++) _listing(i, 'Kartu $i'),
@@ -50,12 +55,14 @@ class _FakeMarket implements MarketRepository {
     required String side,
     String? search,
     MarketFilters filters = const MarketFilters(),
+    CatalogScope scope = CatalogScope.all,
     String sort = 'created_desc',
     int offset = 0,
     int limit = MarketRepository.storeListingsPageSize,
   }) async {
     asked.add((search: search, side: side, offset: offset));
     askedFilters.add(filters);
+    askedScopes.add(scope);
     final needle = (search ?? '').toLowerCase();
     final matches = [
       for (final l in shop)
@@ -84,6 +91,7 @@ void main() {
   StoreFeedKey key({
     String search = '',
     MarketFilters filters = const MarketFilters(),
+    CatalogScope scope = CatalogScope.all,
   }) => (
     sellerUserId: 'seller-1',
     side: 'ask',
@@ -100,6 +108,27 @@ void main() {
     }
     return c.read(storeFeedProvider(k));
   }
+
+  test('the whole shop, whatever TCG the market is narrowed to', () async {
+    market = _FakeMarket();
+    final c = ProviderContainer(
+      overrides: [
+        ...tcgOverrides(preference: const ['mv-id']),
+        marketRepositoryProvider.overrideWithValue(market),
+      ],
+    );
+    addTearDown(c.dispose);
+    final pokemonRarity = const MarketFilters().withGroup(
+      CardLanguage.pokemonGame,
+      const MarketGameGroup(rarities: {'SAR'}),
+    );
+    await settle(c, key(filters: pokemonRarity));
+
+    expect(market.askedScopes.single, CatalogScope.all);
+    // A Pokémon filter set on the storefront stays, though the market only
+    // shows Marvel.
+    expect(market.askedFilters.single, pokemonRarity);
+  });
 
   test('finds a card well past the newest hundred', () async {
     final c = container();
@@ -146,9 +175,12 @@ void main() {
   test('the store filters go to the server with the search', () async {
     final c = container();
     final filters = MarketFilters(
-      categories: {'Trainer'},
-      trainerSubtypes: {'Supporter'},
-      languages: {CardLanguage.en},
+      groups: {
+        'pokemon': const MarketGameGroup(
+          categories: {'Trainer'},
+          trainerSubtypes: {'Supporter'},
+        ),
+      },
       conditions: {CardCondition.nm},
       minPrice: 1000,
     );
@@ -159,29 +191,59 @@ void main() {
   test('equal filters are the same query, not a refetch', () {
     // Filters key the feed, so a sheet that rebuilds an identical draft must
     // land on the same provider rather than start a new one.
-    expect(
-      MarketFilters(languages: {CardLanguage.jp}, minPrice: 5),
-      MarketFilters(languages: {CardLanguage.jp}, minPrice: 5),
+    MarketFilters rare() => MarketFilters(
+      groups: {
+        'pokemon': MarketGameGroup(rarities: {'SAR'}),
+      },
+      minPrice: 5,
     );
+    expect(rare(), rare());
+    expect(key(filters: rare()), key(filters: rare()));
+    // An empty section narrows nothing, so it is the same query as none.
     expect(
-      key(filters: MarketFilters(languages: {CardLanguage.jp})),
-      key(filters: MarketFilters(languages: {CardLanguage.jp})),
+      const MarketFilters(groups: {'riftbound': MarketGameGroup.empty}),
+      const MarketFilters(),
     );
   });
 
   test('filters become the RPC\'s own arguments', () {
-    final params = MarketFilters(
-      categories: {'Trainer'},
-      trainerSubtypes: {'Pokémon Tool'},
-      languages: {CardLanguage.id},
+    final filters = MarketFilters(
+      groups: {
+        'pokemon': const MarketGameGroup(
+          categories: {'Trainer'},
+          trainerSubtypes: {'Pokémon Tool'},
+        ),
+        'riftbound': const MarketGameGroup(
+          facets: {
+            'domain': {'Fury'},
+          },
+        ),
+      },
       cities: {'Kota Surabaya'},
       maxPrice: 50000,
-    ).rpcParams;
-    expect(params['p_categories'], ['Trainer']);
-    expect(params['p_trainer_subtypes'], ['Pokémon Tool']);
-    expect(params['p_card_languages'], ['id']);
+    );
+    const scope = CatalogScope(['id', 'rb-en']);
+    final params = filters.rpcParams(scope);
+    expect(params['p_game_filters'], {
+      'pokemon': {
+        'categories': ['Trainer'],
+        'trainerSubtypes': ['Pokémon Tool'],
+      },
+      'riftbound': {
+        'facets': {
+          'domain': ['Fury'],
+        },
+      },
+    });
+    expect(params['p_card_languages'], ['id', 'rb-en']);
     expect(params['p_cities'], ['Kota Surabaya']);
     expect(params['p_max_price'], 50000);
     expect(params.containsKey('p_min_price'), isFalse);
+
+    // The old read takes the Pokémon section as its own parameters.
+    final legacy = filters.legacyRpcParams(scope);
+    expect(legacy['p_categories'], ['Trainer']);
+    expect(legacy['p_trainer_subtypes'], ['Pokémon Tool']);
+    expect(legacy.containsKey('p_game_filters'), isFalse);
   });
 }

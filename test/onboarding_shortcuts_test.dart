@@ -13,6 +13,9 @@ import 'package:pokepedia_mobile/features/market/usecase/market_notifier.dart';
 import 'package:pokepedia_mobile/features/onboarding/usecase/onboarding_intents.dart';
 import 'package:pokepedia_mobile/shared/models/store_model.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+import 'package:pokepedia_mobile/core/catalog/tcg_preference.dart';
+
+import 'helpers/tcg_overrides.dart';
 
 /// What onboarding's "Mau ngapain?" leaves behind: the picks kept on this
 /// device, the "Lanjutkan" cards on Beranda, and Market's note on WTBs.
@@ -41,6 +44,7 @@ class _FakeMarket implements MarketRepository {
     String query = '',
     MarketSort sort = MarketSort.createdDesc,
     MarketFilters filters = const MarketFilters(),
+    CatalogScope scope = CatalogScope.all,
     MarketCursor? cursor,
     int limit = 40,
   }) async => const MarketListingsPage.empty();
@@ -50,7 +54,10 @@ class _FakeMarket implements MarketRepository {
       const ListingFacets(categories: [], rarities: [], cities: []);
 
   @override
-  Future<List<StoreModel>> fetchStores({String query = ''}) async => const [];
+  Future<List<StoreModel>> fetchStores({
+    String query = '',
+    CatalogScope scope = CatalogScope.all,
+  }) async => const [];
 
   @override
   noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
@@ -73,7 +80,10 @@ void main() {
     test('kept per account, and closing one is kept too', () async {
       _stored(['buy', 'collect', 'sell']);
       final container = ProviderContainer(
-        overrides: [authProvider.overrideWith(() => _FakeAuth(_me))],
+        overrides: [
+          ...tcgOverrides(),
+          authProvider.overrideWith(() => _FakeAuth(_me)),
+        ],
       );
       addTearDown(container.dispose);
 
@@ -102,7 +112,10 @@ void main() {
     test('a guest has none', () async {
       _stored(['buy', 'sell']);
       final container = ProviderContainer(
-        overrides: [authProvider.overrideWith(() => _FakeAuth(null))],
+        overrides: [
+          ...tcgOverrides(),
+          authProvider.overrideWith(() => _FakeAuth(null)),
+        ],
       );
       addTearDown(container.dispose);
       container.listen(onboardingIntentsProvider, (_, __) {});
@@ -132,7 +145,10 @@ void main() {
       );
       addTearDown(router.dispose);
       final container = ProviderContainer(
-        overrides: [authProvider.overrideWith(() => _FakeAuth(_me))],
+        overrides: [
+          ...tcgOverrides(),
+          authProvider.overrideWith(() => _FakeAuth(_me)),
+        ],
       );
       addTearDown(container.dispose);
 
@@ -206,7 +222,10 @@ void main() {
       tester.view.devicePixelRatio = 3;
       addTearDown(tester.view.reset);
       final container = ProviderContainer(
-        overrides: [marketRepositoryProvider.overrideWithValue(_FakeMarket())],
+        overrides: [
+          ...tcgOverrides(),
+          marketRepositoryProvider.overrideWithValue(_FakeMarket()),
+        ],
       );
       addTearDown(container.dispose);
       container.read(marketWtbTipProvider.notifier).state = tip;

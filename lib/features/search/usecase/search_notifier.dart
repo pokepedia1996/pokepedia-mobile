@@ -2,6 +2,9 @@ import 'dart:async';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../../core/catalog/catalog_filter_repository.dart';
+import '../../../core/catalog/game_filters.dart';
+import '../../../core/catalog/tcg_preference.dart';
 import '../../../core/providers/catalog_language_provider.dart';
 import '../../../core/providers/supabase_provider.dart';
 import '../../../shared/models/card_model.dart';
@@ -77,6 +80,9 @@ class SearchNotifier extends Notifier<SearchState> {
   @override
   SearchState build() {
     ref.listen(catalogLanguageProvider, (_, __) => _rerunIfSearched());
+    // The multi-TCG search covers the TCGs the preference shows, so a change
+    // there is a different search.
+    ref.listen(catalogScopeProvider, (_, __) => _rerunIfSearched());
     // A different portfolio changes both the counts and what "Dimiliki"
     // matches, which the server decides — so the search runs again.
     //
@@ -121,9 +127,7 @@ class SearchNotifier extends Notifier<SearchState> {
     final generation = ++_generation;
     state = state.copyWith(loading: true, hasSearched: true);
     final collectionId = await _collectionId();
-    final page = await ref
-        .read(searchRepositoryProvider)
-        .search(query: query, collectionId: collectionId);
+    final page = await _fetch(query, collectionId: collectionId);
     final cards = await withOwnedQuantities(
       ref,
       page.cards,
@@ -147,15 +151,11 @@ class SearchNotifier extends Notifier<SearchState> {
     final generation = _generation;
     state = state.copyWith(loadingMore: true);
     final collectionId = await _collectionId();
-    final page = await ref
-        .read(searchRepositoryProvider)
-        .search(
-          query: state.query.copyWith(
-            language: ref.read(catalogLanguageProvider).raw,
-          ),
-          offset: state.results.length,
-          collectionId: collectionId,
-        );
+    final page = await _fetch(
+      state.query.copyWith(language: ref.read(catalogLanguageProvider).raw),
+      offset: state.results.length,
+      collectionId: collectionId,
+    );
     final more = await withOwnedQuantities(
       ref,
       page.cards,
@@ -168,6 +168,29 @@ class SearchNotifier extends Notifier<SearchState> {
       total: page.total,
       hasNext: page.hasNext,
       loadingMore: false,
+    );
+  }
+
+  /// One page: the multi-TCG search over the TCG preference where the
+  /// server has it, else the Pokémon search over the browsed catalog.
+  Future<SearchPage> _fetch(
+    AdvancedSearchQuery query, {
+    int offset = 0,
+    String? collectionId,
+  }) async {
+    final repository = ref.read(searchRepositoryProvider);
+    if (await ref.read(gameFiltersSupportedProvider.future)) {
+      return repository.searchScoped(
+        query: query,
+        scope: ref.read(catalogScopeProvider) ?? CatalogScope.all,
+        offset: offset,
+        collectionId: collectionId,
+      );
+    }
+    return repository.search(
+      query: query,
+      offset: offset,
+      collectionId: collectionId,
     );
   }
 
@@ -293,6 +316,45 @@ class SearchNotifier extends Notifier<SearchState> {
   void setOwnership(OwnershipFilter ownership) {
     state = state.copyWith(query: state.query.copyWith(ownership: ownership));
     _rerunIfSearched();
+  }
+
+  // --- Multi-TCG sections --------------------------------------------------
+
+  /// The games whose sections are open: the chips ticked above them — web's
+  /// `GameChips`. Unticking one drops its filters with it.
+  void setGames(List<String> games) {
+    final groups = state.query.groups;
+    state = state.copyWith(
+      query: state.query.copyWith(
+        groups: {
+          for (final game in games) game: groups[game] ?? SearchGameGroup.empty,
+        },
+      ),
+    );
+  }
+
+  void setGroupFilter(String game, String key, CatalogFilterValue? value) =>
+      _updateGroup(game, (group) => group.withFilter(key, value));
+
+  void setGroupExpansions(String game, Set<String> expansions) =>
+      _updateGroup(game, (group) => group.withExpansions(expansions));
+
+  void resetGroup(String game) =>
+      _updateGroup(game, (_) => SearchGameGroup.empty);
+
+  void _updateGroup(
+    String game,
+    SearchGameGroup Function(SearchGameGroup) update,
+  ) {
+    final groups = state.query.groups;
+    state = state.copyWith(
+      query: state.query.copyWith(
+        groups: {
+          ...groups,
+          game: update(groups[game] ?? SearchGameGroup.empty),
+        },
+      ),
+    );
   }
 
   void reset() {

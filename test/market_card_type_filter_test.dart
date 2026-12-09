@@ -1,4 +1,5 @@
 import 'package:flutter_test/flutter_test.dart';
+import 'package:pokepedia_mobile/core/catalog/tcg_preference.dart';
 import 'package:pokepedia_mobile/features/market/repository/models/listing_facets.dart';
 import 'package:pokepedia_mobile/features/market/usecase/market_filters.dart';
 
@@ -13,12 +14,26 @@ void main() {
   });
 
   test('a type filter is sent as the catalog spells it', () {
-    const filters = MarketFilters(categories: {'Sealed'});
+    const filters = MarketFilters(
+      groups: {
+        'pokemon': MarketGameGroup(categories: {'Sealed'}),
+      },
+    );
 
-    // Straight through to `p_categories`, which compares against
-    // `cards.category` — so the value has to be the column's, not a label.
-    expect(filters.categories, {'Sealed'});
+    // Straight through to the Pokémon section of `p_game_filters`, which
+    // compares against `cards.category` — so the value has to be the
+    // column's, not a label.
+    expect(filters.gameFiltersRpc, {
+      'pokemon': {
+        'categories': ['Sealed'],
+      },
+    });
     expect(filters.activeCount, 1);
+    // A server without the multi-TCG release still gets it, as
+    // `p_categories`.
+    expect(filters.legacyRpcParams(CatalogScope.all)['p_categories'], [
+      'Sealed',
+    ]);
   });
 
   test('every type the feed holds counts toward the facets', () {

@@ -1,5 +1,7 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../../core/catalog/tcg_preference.dart';
+import '../../../core/providers/catalog_language_provider.dart';
 import '../../../core/providers/auth_provider.dart';
 import '../../../core/providers/supabase_provider.dart';
 import '../../../shared/models/card_model.dart';
@@ -36,12 +38,37 @@ final marketFiltersProvider = StateProvider<MarketFilters>(
   (ref) => const MarketFilters(),
 );
 
-/// The option lists behind the filter sheet. Keyed by tab only — the counts
-/// describe what the tab holds, not what the current filters leave, so they
-/// survive every tick inside the sheet instead of refetching on each one.
-final marketFacetsProvider = FutureProvider<ListingFacets>((ref) {
+/// The filters as sent: only the sections of games the TCG preference
+/// shows. A section left behind by a game dropped from the preference would
+/// otherwise keep narrowing a feed with none of its cards in it — web's
+/// `pickGroups`.
+MarketFilters scopedMarketFilters(Ref ref, MarketFilters filters) =>
+    filters.onlyGames(ref.read(tcgPreferenceProvider).games);
+
+/// The counts behind the market's filter sheet: one set every game shares
+/// and one per game in the TCG preference — web's `loadListingFacets`.
+///
+/// Counted under the applied filters, as on web, so they follow what the
+/// feed shows; the sheet's draft edits don't refetch them.
+final marketFacetsProvider = FutureProvider<MarketFacets>((ref) async {
   final bucket = ref.watch(bucketProvider);
-  return ref.read(marketRepositoryProvider).fetchListingFacets(bucket);
+  final filters = ref.watch(marketFiltersProvider);
+  final query = ref.watch(marketQueryProvider);
+  final scope = await watchCatalogScope(ref);
+  final view = ref.watch(tcgPreferenceProvider);
+  return ref
+      .read(marketRepositoryProvider)
+      .fetchMarketFacets(
+        side: switch (bucket) {
+          MarketBucket.listing => 'ask',
+          MarketBucket.buylist => 'bid',
+          MarketBucket.all || MarketBucket.toko => null,
+        },
+        filters: filters.onlyGames(view.games),
+        search: query,
+        scope: scope,
+        catalogs: view.catalogs,
+      );
 });
 
 /// The marketplace feed and how far through it we are.
@@ -110,12 +137,20 @@ class MarketListingsNotifier
     final query = ref.watch(marketQueryProvider);
     final sort = ref.watch(marketSortProvider);
     final filters = ref.watch(marketFiltersProvider);
+    // The TCG preference: which catalogs' listings the feed holds. Until the
+    // saved choice is read the feed waits, rather than loading every TCG
+    // and then reloading with the right ones.
+    final scope = ref.watch(catalogScopeProvider);
+    if (scope == null) return const MarketListingsState();
+    _scope = scope;
 
     Future.microtask(
       () => _load(bucket: bucket, query: query, sort: sort, filters: filters),
     );
     return const MarketListingsState();
   }
+
+  CatalogScope _scope = CatalogScope.all;
 
   Future<void> _load({
     required MarketBucket bucket,
@@ -131,7 +166,8 @@ class MarketListingsNotifier
             bucket: bucket,
             query: query,
             sort: sort,
-            filters: filters,
+            filters: scopedMarketFilters(ref, filters),
+            scope: _scope,
           );
       if (generation != _generation) return;
       state = MarketListingsState(
@@ -165,7 +201,8 @@ class MarketListingsNotifier
             bucket: arg,
             query: ref.read(marketQueryProvider),
             sort: ref.read(marketSortProvider),
-            filters: ref.read(marketFiltersProvider),
+            filters: scopedMarketFilters(ref, ref.read(marketFiltersProvider)),
+            scope: _scope,
             cursor: cursor,
           );
       if (generation != _generation) return;
@@ -193,6 +230,9 @@ class MarketListingsNotifier
   /// screen instead of dropping back to the loader, and completes once it
   /// lands so the indicator spins for as long as the fetch does.
   Future<void> refresh() {
+    if (ref.read(catalogScopeProvider) == null) {
+      return Future.value();
+    }
     // A page still appending would land on the fresh feed's rows.
     state = state.copyWith(loadingMore: false);
     return _load(
@@ -211,9 +251,13 @@ final marketListingsProvider =
       MarketBucket
     >(MarketListingsNotifier.new);
 
-final marketStoresProvider = FutureProvider<List<StoreModel>>((ref) {
+/// The Toko tab: stores selling something in the TCG preference.
+final marketStoresProvider = FutureProvider<List<StoreModel>>((ref) async {
   final query = ref.watch(marketQueryProvider);
-  return ref.read(marketRepositoryProvider).fetchStores(query: query);
+  final scope = await watchCatalogScope(ref);
+  return ref
+      .read(marketRepositoryProvider)
+      .fetchStores(query: query, scope: scope);
 });
 
 /// The custom listings a card is tagged on, for its page. Empty on any
@@ -431,6 +475,9 @@ class StoreFeedNotifier
   /// A page that answers after its key has been replaced is dropped.
   int _generation = 0;
 
+  /// A storefront shows the whole shop, every TCG's listings, whatever the
+  /// TCG preference narrows the market to: "Cari dari 344 listing" over a
+  /// grid of one Marvel pack read as a shop with nothing else in it.
   @override
   StoreFeedState build(StoreFeedKey key) {
     Future.microtask(_loadFirst);
@@ -493,6 +540,7 @@ class StoreFeedNotifier
         side: arg.side,
         search: arg.search,
         filters: arg.filters,
+        scope: CatalogScope.all,
         sort: arg.sort,
         offset: offset,
       );
@@ -506,13 +554,21 @@ final storeFeedProvider =
     >(StoreFeedNotifier.new);
 
 /// What a storefront's listings on one side hold, for its filter sheet —
-/// the store's own counts, not the whole market's.
+/// the store's own counts, not the whole market's, per game as on the
+/// market. Every TCG's, as the storefront's grid is.
 final storeFacetsProvider = FutureProvider.autoDispose
-    .family<ListingFacets, ({String sellerUserId, String side})>((ref, key) {
+    .family<
+      MarketFacets,
+      ({String sellerUserId, String side, MarketFilters filters, String search})
+    >((ref, key) async {
+      final catalogs = await ref.watch(catalogLanguagesProvider.future);
       return ref
           .read(marketRepositoryProvider)
-          .fetchSellerListingFacets(
-            sellerUserId: key.sellerUserId,
+          .fetchMarketFacets(
             side: key.side,
+            sellerUserId: key.sellerUserId,
+            filters: key.filters,
+            search: key.search,
+            catalogs: catalogs,
           );
     });

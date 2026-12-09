@@ -111,38 +111,54 @@ class QuickSearchRepository {
     int limit = searchBatchSize,
     CardSortOption? sort,
     Set<CardLanguage> languages = const {},
+    bool scoped = false,
   }) async {
     final needle = query.trim();
     if (needle.length < minQueryLength) return FullSearchPage.empty;
 
-    final rows =
-        await _client.rpc(
-              'search_cards_fuzzy',
-              params: {
-                'search_query': needle,
-                'p_limit': limit,
-                'p_offset': offset,
-                // Null sorts by relevance, which is what an unsorted search
-                // should lead with.
-                'p_sort': sort?.raw,
-                // Facets are applied on the client, over the rows already
-                // fetched — the same way the expansion detail page filters
-                // its list.
-                'p_categories': null,
-                'p_types': null,
-                'p_rarities': null,
-                'p_evolution_stages': null,
-                'p_trainer_subtypes': null,
-                'p_regulation_marks': null,
-                // Language is the exception, as on web: the same card is
-                // printed in all three, so a page filtered after fetching
-                // could come back empty while matches sat further down.
-                'p_languages': languages.isEmpty
-                    ? null
-                    : [for (final l in languages) l.raw],
-              },
-            )
-            as List;
+    final rows = scoped
+        // Web's `/search`: every TCG's catalogs, ranked by relevance unless
+        // sorted, through the search that knows the other games' cards.
+        ? await _client.rpc(
+                'search_catalog_cards_scoped',
+                params: {
+                  'search_query': needle,
+                  'p_catalogs': languages.isEmpty
+                      ? null
+                      : [for (final l in languages) l.raw],
+                  'p_sort': sort?.raw,
+                  'p_offset': offset,
+                  'p_limit': limit,
+                },
+              )
+              as List
+        : await _client.rpc(
+                'search_cards_fuzzy',
+                params: {
+                  'search_query': needle,
+                  'p_limit': limit,
+                  'p_offset': offset,
+                  // Null sorts by relevance, which is what an unsorted search
+                  // should lead with.
+                  'p_sort': sort?.raw,
+                  // Facets are applied on the client, over the rows already
+                  // fetched — the same way the expansion detail page filters
+                  // its list.
+                  'p_categories': null,
+                  'p_types': null,
+                  'p_rarities': null,
+                  'p_evolution_stages': null,
+                  'p_trainer_subtypes': null,
+                  'p_regulation_marks': null,
+                  // Language is the exception, as on web: the same card is
+                  // printed in all three, so a page filtered after fetching
+                  // could come back empty while matches sat further down.
+                  'p_languages': languages.isEmpty
+                      ? null
+                      : [for (final l in languages) l.raw],
+                },
+              )
+              as List;
 
     final maps = rows.whereType<Map<String, dynamic>>().toList();
     if (maps.isEmpty) return FullSearchPage.empty;

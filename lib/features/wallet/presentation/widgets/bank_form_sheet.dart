@@ -59,9 +59,14 @@ class _BankFormSheetState extends ConsumerState<_BankFormSheet> {
   void initState() {
     super.initState();
     final destination = widget.destination;
-    _bankCode = destination?.bankCode;
+    // An e-wallet account saved before can't be kept as one (and the dropdown
+    // no longer lists it): editing it starts from an empty bank and account
+    // number, so it becomes a bank account.
+    final keepsAccount =
+        destination != null && isPayoutAccountOption(destination.bankCode);
+    _bankCode = keepsAccount ? destination.bankCode : null;
     _accountNumber = TextEditingController(
-      text: destination?.accountNumber ?? '',
+      text: keepsAccount ? destination.accountNumber : '',
     );
     _holderName = TextEditingController(
       text: destination?.accountHolderName ?? '',
@@ -169,7 +174,7 @@ class _BankFormSheetState extends ConsumerState<_BankFormSheet> {
               decoration: const InputDecoration(labelText: 'Bank'),
               hint: const Text('Pilih bank'),
               items: [
-                for (final bank in indonesianBanks)
+                for (final bank in payoutAccountOptions)
                   DropdownMenuItem(value: bank.code, child: Text(bank.name)),
               ],
               onChanged: _saving
