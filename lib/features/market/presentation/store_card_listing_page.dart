@@ -44,6 +44,7 @@ import '../../proposals/presentation/widgets/make_offer_sheet.dart';
 import '../../proposals/repository/models/listing_offer_model.dart';
 import '../../proposals/usecase/proposals_notifier.dart';
 import '../../portfolio/usecase/portfolio_notifier.dart';
+import '../../expansions/usecase/expansions_notifier.dart';
 import '../usecase/market_notifier.dart';
 import '../../../core/errors/user_message.dart';
 import '../../../shared/widgets/app_network_image.dart';
@@ -547,19 +548,30 @@ class _StoreCardListingPageState extends ConsumerState<StoreCardListingPage> {
           );
         },
         loading: () => const AppLoader(),
-        error: (_, __) => EmptyState(
-          icon: LucideIcons.circleAlert,
-          title: 'Gagal memuat listing',
-          action: OutlinedButton(
-            onPressed: () => ref.invalidate(
-              storeCardListingsProvider((
-                storeSlug: widget.storeSlug,
-                cardId: widget.cardId,
-              )),
-            ),
-            child: const Text('Coba lagi'),
-          ),
-        ),
+        // A retry under way keeps the last error by default: show it working.
+        error: (_, __) => async.isLoading
+            ? const AppLoader()
+            : EmptyState(
+                icon: LucideIcons.circleAlert,
+                title: 'Gagal memuat listing',
+                action: OutlinedButton(
+                  key: const ValueKey('store-card-retry'),
+                  // The store and the card are read once per session and
+                  // kept, failures included: re-running this page's read
+                  // alone hands it the same stored failure, and the tap
+                  // does nothing. Drop them too, so all three are re-read.
+                  onPressed: () => ref
+                    ..invalidate(storeDetailProvider(widget.storeSlug))
+                    ..invalidate(cardDetailProvider(widget.cardId))
+                    ..invalidate(
+                      storeCardListingsProvider((
+                        storeSlug: widget.storeSlug,
+                        cardId: widget.cardId,
+                      )),
+                    ),
+                  child: const Text('Coba lagi'),
+                ),
+              ),
       ),
     );
   }

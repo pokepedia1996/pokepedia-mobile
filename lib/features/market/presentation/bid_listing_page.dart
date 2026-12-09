@@ -163,12 +163,25 @@ class BidListingPage extends ConsumerWidget {
           );
         },
         loading: () => const Center(child: AppLoader()),
-        error: (_, __) => const Center(
-          child: EmptyState(
-            icon: LucideIcons.circleAlert,
-            title: 'Gagal memuat bid',
-          ),
-        ),
+        // A retry under way keeps the last error by default: show it working.
+        error: (_, __) => async.isLoading
+            ? const Center(child: AppLoader())
+            : Center(
+                child: EmptyState(
+                  icon: LucideIcons.circleAlert,
+                  title: 'Gagal memuat bid',
+                  action: OutlinedButton(
+                    key: const ValueKey('bid-listing-retry'),
+                    // The card is read once per session and kept, failures
+                    // included, so it is dropped too: which card the bid is
+                    // for isn't known until the bid itself has loaded.
+                    onPressed: () => ref
+                      ..invalidate(cardDetailProvider)
+                      ..invalidate(bidListingProvider(slug)),
+                    child: const Text('Coba lagi'),
+                  ),
+                ),
+              ),
       ),
     );
   }
