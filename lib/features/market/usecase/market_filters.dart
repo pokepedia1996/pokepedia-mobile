@@ -192,6 +192,17 @@ class MarketGameGroup {
 /// sent to `get_recent_marketplace_listings_v2` so filtering happens
 /// server-side rather than over the already-paginated page of results.
 ///
+/// What "Exclude bulk" hides in each TCG, by game code. Each game names its
+/// rarities its own way, and the same word can mean different things:
+/// "Rare" is bulk in Pokémon's English catalog, and not in Riftbound.
+const marketBulkRarities = <String, List<String>>{
+  // C/U/R, spelled out in the English catalog.
+  'pokemon': ['C', 'U', 'R', 'Common', 'Uncommon', 'Rare'],
+  'marvel-hero-rush': ['C', 'R'],
+  'marvel': ['C', 'R'],
+  'riftbound': ['Common', 'Uncommon'],
+};
+
 /// Which catalogs show is not a filter here: that is the TCG preference
 /// ([CatalogScope]), which the feed sends alongside.
 class MarketFilters {
@@ -203,6 +214,7 @@ class MarketFilters {
     this.wishlistOnly = false,
     this.minPrice,
     this.maxPrice,
+    this.hideBulk = false,
   });
 
   final Set<CardCondition> conditions;
@@ -222,6 +234,25 @@ class MarketFilters {
   final int? minPrice;
   final int? maxPrice;
 
+  /// "Exclude bulk": hides each TCG's bulk rarities ([marketBulkRarities])
+  /// and cards with no rarity recorded (sealed products stay).
+  final bool hideBulk;
+
+  /// What [game]'s filter hides while [hideBulk] is on — web's old
+  /// `excludeRaritiesFor`, per game: its bulk rarities and `__none__` (no
+  /// rarity), minus any its section asks for, which would otherwise be
+  /// hidden and wanted at once. Null when there is nothing to hide.
+  List<String>? bulkExclusionFor(String game) {
+    final bulk = marketBulkRarities[game];
+    if (!hideBulk || bulk == null) return null;
+    final wanted = group(game).rarities;
+    final excluded = [
+      ...bulk,
+      '__none__',
+    ].where((r) => !wanted.contains(r)).toList();
+    return excluded.isEmpty ? null : excluded;
+  }
+
   MarketGameGroup group(String game) => groups[game] ?? MarketGameGroup.empty;
 
   /// The sections that narrow anything — web's `activeGroups`.
@@ -238,7 +269,8 @@ class MarketFilters {
       (productKind != null ? 1 : 0) +
       groups.values.fold<int>(0, (n, g) => n + g.activeCount) +
       (minPrice != null || maxPrice != null ? 1 : 0) +
-      (wishlistOnly ? 1 : 0);
+      (wishlistOnly ? 1 : 0) +
+      (hideBulk ? 1 : 0);
 
   /// Only the sections of [games]: a game dropped from the preference keeps
   /// no hidden filter — web's `pickGroups`.
@@ -263,6 +295,7 @@ class MarketFilters {
     bool? wishlistOnly,
     int? Function()? minPrice,
     int? Function()? maxPrice,
+    bool? hideBulk,
   }) {
     return MarketFilters(
       conditions: conditions ?? this.conditions,
@@ -272,13 +305,27 @@ class MarketFilters {
       wishlistOnly: wishlistOnly ?? this.wishlistOnly,
       minPrice: minPrice != null ? minPrice() : this.minPrice,
       maxPrice: maxPrice != null ? maxPrice() : this.maxPrice,
+      hideBulk: hideBulk ?? this.hideBulk,
     );
   }
 
-  /// `p_game_filters` — the active sections, web's `groupsForRpc`.
-  Map<String, Object> get gameFiltersRpc => {
-    for (final entry in activeGroups.entries) entry.key: entry.value.toRpc(),
-  };
+  /// `p_game_filters` — the active sections, web's `groupsForRpc`, and
+  /// with "Exclude bulk" on each game's `excludeRarities`: a list per game,
+  /// since `p_exclude_rarities` is one list for all of them.
+  Map<String, Object> get gameFiltersRpc {
+    final out = <String, Object>{
+      for (final entry in activeGroups.entries) entry.key: entry.value.toRpc(),
+    };
+    if (hideBulk) {
+      for (final game in marketBulkRarities.keys) {
+        final excluded = bulkExclusionFor(game);
+        if (excluded == null) continue;
+        final group = out[game];
+        out[game] = {if (group is Map) ...group, 'excludeRarities': excluded};
+      }
+    }
+    return out;
+  }
 
   /// `p_facets` — "Produk".
   Map<String, Object> get facetsRpc => {
@@ -314,6 +361,9 @@ class MarketFilters {
       if (minPrice != null) 'p_min_price': minPrice,
       if (maxPrice != null) 'p_max_price': maxPrice,
       if (scope.codes != null) 'p_card_languages': scope.codes,
+      // A server without game filters had Pokémon alone, so its list.
+      if (bulkExclusionFor(CardLanguage.pokemonGame) case final bulk?)
+        'p_exclude_rarities': bulk,
       if (pokemon.expansion != null) 'p_expansion_code': pokemon.expansion,
       if (pokemon.rarities.isNotEmpty) 'p_rarities': pokemon.rarities.toList(),
       if (pokemon.categories.isNotEmpty)
@@ -349,7 +399,8 @@ class MarketFilters {
       other.productKind == productKind &&
       other.wishlistOnly == wishlistOnly &&
       other.minPrice == minPrice &&
-      other.maxPrice == maxPrice;
+      other.maxPrice == maxPrice &&
+      other.hideBulk == hideBulk;
 
   @override
   int get hashCode => Object.hash(
@@ -363,5 +414,6 @@ class MarketFilters {
     wishlistOnly,
     minPrice,
     maxPrice,
+    hideBulk,
   );
 }

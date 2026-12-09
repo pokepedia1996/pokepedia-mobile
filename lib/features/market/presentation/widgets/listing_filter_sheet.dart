@@ -133,6 +133,7 @@ class ListingFilterSheet extends ConsumerStatefulWidget {
     required this.facets,
     required this.onApply,
     this.showWishlist = false,
+    this.showHideBulk = false,
     this.sortOptions = const [],
     this.initialSort = MarketSort.createdDesc,
     this.everyTcg = false,
@@ -155,6 +156,9 @@ class ListingFilterSheet extends ConsumerStatefulWidget {
 
   /// "Hanya wishlist", for a signed-in buyer.
   final bool showWishlist;
+
+  /// "Exclude bulk", on the market's sheet.
+  final bool showHideBulk;
 
   /// "Urutkan" as the sheet's first section, for a page with no sort button
   /// of its own. Empty hides it.
@@ -270,14 +274,6 @@ class _ListingFilterSheetState extends ConsumerState<ListingFilterSheet> {
               alignment: Alignment.centerRight,
               child: _TextAction(label: 'Reset', onTap: _reset),
             ),
-          if (widget.approximateCounts)
-            Padding(
-              padding: const EdgeInsets.only(bottom: 12),
-              child: Text(
-                'Perkiraan jumlah listing',
-                style: AppTypography.caption(context.mutedForeground),
-              ),
-            ),
           if (widget.sortOptions.isNotEmpty)
             _FilterSection(
               label: 'Urutkan',
@@ -301,6 +297,21 @@ class _ListingFilterSheetState extends ConsumerState<ListingFilterSheet> {
                   ),
                 ),
               ),
+            ),
+          if (widget.showHideBulk)
+            _FilterSection(
+              label: 'Feed',
+              children: [
+                _FilterCheckRow(
+                  key: const ValueKey('filter-hide-bulk'),
+                  label: 'Exclude bulk',
+                  checked: _draft.hideBulk,
+                  onTap: () => setState(
+                    () => _draft = _draft.copyWith(hideBulk: !_draft.hideBulk),
+                  ),
+                ),
+                const _BulkRaritiesNote(),
+              ],
             ),
           for (final game in games)
             GameMarketFilterSection(
@@ -860,6 +871,50 @@ class _PickerSheetState extends State<_PickerSheet> {
 
 /// A labelled block in the rail — `typo-caption` label over its controls,
 /// with the rail's `space-y-5` gap between blocks.
+/// Under "Exclude bulk": what it hides in each TCG, from the same list the
+/// filter sends ([marketBulkRarities]), so the note can't drift from it.
+class _BulkRaritiesNote extends StatelessWidget {
+  const _BulkRaritiesNote();
+
+  @override
+  Widget build(BuildContext context) {
+    final style = AppTypography.caption(context.mutedForeground);
+    final byGame = <String, List<String>>{};
+    for (final entry in marketBulkRarities.entries) {
+      // Marvel goes by two codes; one line for it.
+      byGame.putIfAbsent(TcgGame.shortName(entry.key), () => entry.value);
+    }
+    return Padding(
+      key: const ValueKey('filter-hide-bulk-note'),
+      // Lined up with the row's label, past the checkbox.
+      padding: const EdgeInsets.only(left: 32, top: 2),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          for (final MapEntry(key: game, value: rarities) in byGame.entries)
+            Text.rich(
+              TextSpan(
+                children: [
+                  TextSpan(
+                    text: '$game: ',
+                    style: style.copyWith(fontWeight: FontWeight.w600),
+                  ),
+                  TextSpan(text: rarities.join(', ')),
+                ],
+              ),
+              style: style,
+            ),
+          const SizedBox(height: 2),
+          Text(
+            'Juga kartu tanpa rarity. Produk sealed tetap tampil.',
+            style: style,
+          ),
+        ],
+      ),
+    );
+  }
+}
+
 class _FilterSection extends StatelessWidget {
   const _FilterSection({required this.label, required this.children});
 
@@ -970,6 +1025,7 @@ class _FacetCheckGroupState extends State<_FacetCheckGroup> {
 /// One checkbox row of the rail: a small box, the label — solid once ticked — and the facet count trailing it.
 class _FilterCheckRow extends StatelessWidget {
   const _FilterCheckRow({
+    super.key,
     required this.label,
     required this.checked,
     required this.onTap,

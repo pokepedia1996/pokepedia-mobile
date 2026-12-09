@@ -297,6 +297,7 @@ class _SortFilterBar extends ConsumerWidget {
                     facets: marketFacetsProvider,
                     approximateCounts: true,
                     showWishlist: true,
+                    showHideBulk: true,
                     onApply: (next, _) {
                       // An unchanged "Terapkan" keeps the feed as it is.
                       if (next != ref.read(marketFiltersProvider)) {
