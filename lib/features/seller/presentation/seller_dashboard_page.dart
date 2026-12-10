@@ -75,16 +75,22 @@ class _DashboardBody extends ConsumerWidget {
 
     return hasStore.when(
       loading: () => const AppLoader(),
-      error: (_, __) => Center(
-        child: EmptyState(
-          icon: LucideIcons.store,
-          title: 'Gagal memuat status toko',
-          action: OutlinedButton(
-            onPressed: () => ref.invalidate(hasStoreProvider),
-            child: const Text('Coba lagi'),
-          ),
-        ),
-      ),
+      // A retry under way keeps the last error by default, which left the
+      // button looking dead: show it working.
+      error: (_, __) => hasStore.isLoading
+          ? const AppLoader()
+          : Center(
+              child: EmptyState(
+                icon: LucideIcons.store,
+                title: 'Gagal memuat status toko',
+                description: 'Periksa koneksi internetmu, lalu coba lagi.',
+                action: OutlinedButton(
+                  key: const ValueKey('store-status-retry'),
+                  onPressed: () => ref.invalidate(hasStoreProvider),
+                  child: const Text('Coba lagi'),
+                ),
+              ),
+            ),
       // No store yet: Buka Toko's launcher, where the dashboard would be.
       data: (has) =>
           has ? const _DashboardScroll() : const StoreSetupLauncher(),
