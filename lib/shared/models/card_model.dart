@@ -4,6 +4,7 @@ import '../../core/utils/image_url.dart';
 import 'card_condition.dart';
 import 'card_market_price.dart';
 import 'pokemon_type.dart';
+import '../utils/variant_label.dart';
 
 /// `cards.category` check constraint.
 ///
@@ -564,15 +565,7 @@ class CardModel {
   /// Each finish is its own catalog row with the same name, number and art,
   /// so without this a set's reverse and its plain print are two identical
   /// tiles at different prices.
-  String? get variantLabel {
-    final raw = variant.trim();
-    if (raw.isEmpty || raw.toLowerCase() == 'normal') return null;
-    final titleCased = raw
-        .split(RegExp(r'\s+'))
-        .map((w) => w[0].toUpperCase() + w.substring(1).toLowerCase())
-        .join(' ');
-    return 'Holo $titleCased';
-  }
+  String? get variantLabel => formatCardVariant(variant);
 
   /// How far the market price has moved in the last week, as a percentage,
   /// or null when there is nothing to say.

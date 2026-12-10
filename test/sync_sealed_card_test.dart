@@ -118,7 +118,11 @@ void main() {
 
     test('printings keep their name, patterns read as Holo', () {
       expect(formatCardVariant('1st-edition'), '1st Edition');
-      expect(formatCardVariant('reverse holo'), 'Holo Reverse Holo');
+      expect(formatCardVariant('Reverse'), 'Holo Reverse');
+      expect(formatCardVariant('foil'), 'Foil');
+      for (final stored in ['Holo', '7-11 Holo', 'Error', 'CoroCoro']) {
+        expect(formatCardVariant(stored), stored);
+      }
       expect(formatCardVariant('pokeball'), 'Holo Pokeball');
     });
   });
