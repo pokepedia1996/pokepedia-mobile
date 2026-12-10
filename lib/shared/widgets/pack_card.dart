@@ -65,30 +65,22 @@ class PackCard extends StatelessWidget {
             const SizedBox(height: 20),
             Row(
               children: [
-                pack.setSymbolUrl != null
-                    ? SvgPicture.network(
-                        pack.setSymbolUrl!,
-                        height: 15,
-                        fit: BoxFit.contain,
-                        placeholderBuilder: (context) => Text(
-                          pack.mark,
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                        ),
-                        errorBuilder: (context, error, stackTrace) => Text(
-                          pack.mark,
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                        ),
-                      )
-                    : Expanded(
-                        child: Text(
-                          pack.mark,
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                        ),
-                      ),
-                const SizedBox(width: 5),
+                // The set's symbol, or its code in bold where there is none.
+                // Sized to the code rather than sharing the row with the
+                // name: an Expanded code took half the card, and pushed the
+                // name far off to the right.
+                if (pack.setSymbolUrl != null)
+                  SvgPicture.network(
+                    pack.setSymbolUrl!,
+                    height: 15,
+                    fit: BoxFit.contain,
+                    placeholderBuilder: (context) => _PackMark(pack: pack),
+                    errorBuilder: (context, error, stackTrace) =>
+                        _PackMark(pack: pack),
+                  )
+                else
+                  _PackMark(pack: pack),
+                const SizedBox(width: 6),
                 Expanded(
                   child: Text(
                     pack.name,
@@ -132,6 +124,29 @@ class PackCard extends StatelessWidget {
             ),
           ],
         ),
+      ),
+    );
+  }
+}
+
+/// The set's code ("KDA", "SV2a"), bold, where its symbol isn't shown;
+/// capped so a long one leaves the name room.
+class _PackMark extends StatelessWidget {
+  const _PackMark({required this.pack});
+
+  final PackModel pack;
+
+  @override
+  Widget build(BuildContext context) {
+    return ConstrainedBox(
+      constraints: const BoxConstraints(maxWidth: 72),
+      child: Text(
+        pack.mark,
+        maxLines: 1,
+        overflow: TextOverflow.ellipsis,
+        style: AppTypography.bodySmSemibold(
+          context.appColors.onSurface,
+        ).copyWith(fontWeight: FontWeight.w800),
       ),
     );
   }

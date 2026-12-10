@@ -14,6 +14,7 @@ import 'package:pokepedia_mobile/shared/widgets/cart_app_bar_button.dart';
 import 'package:supabase_flutter/supabase_flutter.dart' show RealtimeChannel;
 
 import 'helpers/tcg_overrides.dart';
+import 'package:pokepedia_mobile/features/market/presentation/widgets/listing_rail.dart';
 
 /// A seller browsing their own storefront was offered both a Follow button
 /// that `follow_shop` refuses (`cannot_follow_self`) and a Chat button with
@@ -87,6 +88,33 @@ Future<void> _pump(WidgetTester tester, AppUser? viewer) async {
 }
 
 void main() {
+  testWidgets('listing controls: sort left, Filter and TCG right, as Market', (
+    tester,
+  ) async {
+    await _pump(tester, _shopper);
+    final sort = tester.getRect(
+      find.byKey(const ValueKey('store-sort-button'), skipOffstage: false),
+    );
+    final filter = tester.getRect(
+      find.byKey(const ValueKey('store-filter-button'), skipOffstage: false),
+    );
+    final tcg = tester.getRect(
+      find.byKey(const ValueKey('store-tcg-button'), skipOffstage: false),
+    );
+    final rail = tester.getRect(find.byType(ListingRail, skipOffstage: false));
+
+    expect(sort.center.dy, closeTo(filter.center.dy, 2));
+    expect(filter.center.dy, closeTo(tcg.center.dy, 2));
+    // Edge to edge of the row: sort at its start, TCG at its end.
+    expect(sort.left, closeTo(rail.left, 1));
+    expect(tcg.right, closeTo(rail.right, 1));
+    expect(tcg.left - filter.right, closeTo(8, 1));
+    expect(filter.left, greaterThan(sort.right + 40));
+    // Market's chips: words, not the old round icon or "TCG: Semua".
+    expect(find.text('Filter', skipOffstage: false), findsOneWidget);
+    expect(find.text('TCG: Semua', skipOffstage: false), findsNothing);
+  });
+
   testWidgets('the bar carries the cart', (tester) async {
     await _pump(tester, _shopper);
 

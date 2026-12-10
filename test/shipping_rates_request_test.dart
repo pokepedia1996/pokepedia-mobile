@@ -36,6 +36,36 @@ class _RecordingApi extends PokepediaApi {
 /// the body alone, so a field dropped here is a wrong price, not an error.
 void main() {
   group('fetchRates', () {
+    test(
+      'Surabaya to Surabaya sends both address identities and exact destination details',
+      () async {
+        final api = _RecordingApi({'services': []});
+        await CheckoutGateway(
+          api,
+          SupabaseClient('http://localhost', 'anon-key'),
+        ).fetchRateQuote(
+          originCityId: '35.78',
+          destinationCityId: '35.78',
+          sellerId: '11111111-1111-4111-8111-111111111111',
+          addressSlug: '22222222-2222-4222-8222-222222222222',
+          destinationPostalCode: '60218',
+          destinationDistrict: 'Sambikerep',
+          quantity: 1,
+          itemValue: 800000,
+          originLat: -7.25,
+          originLng: 112.75,
+        );
+        expect(api.body, containsPair('originCityId', '35.78'));
+        expect(api.body, containsPair('destinationCityId', '35.78'));
+        expect(api.body, containsPair('destinationPostalCode', '60218'));
+        expect(api.body, containsPair('destinationDistrict', 'Sambikerep'));
+        expect(api.body!['addressSlug'], isNotEmpty);
+        expect(api.body!['sellerId'], isNotEmpty);
+        expect(api.body!['originLat'], -7.25);
+        expect(api.body!.containsKey('destinationLat'), isFalse);
+      },
+    );
+
     test('posts to the web route with web\'s own parameter names', () async {
       final api = _RecordingApi({'services': []});
       await CheckoutGateway(
@@ -43,6 +73,10 @@ void main() {
         SupabaseClient('http://localhost', 'anon-key'),
       ).fetchRates(
         originCityId: '31.71',
+        addressSlug: 'address-slug',
+        sellerId: 'seller-id',
+        destinationPostalCode: '40123',
+        destinationDistrict: 'Coblong',
         destinationCityId: '32.73',
         quantity: 3,
         itemValue: 250000,
@@ -55,6 +89,10 @@ void main() {
       );
 
       expect(api.path, '/api/shipping/rates');
+      expect(api.body!['addressSlug'], 'address-slug');
+      expect(api.body!['sellerId'], 'seller-id');
+      expect(api.body!['destinationPostalCode'], '40123');
+      expect(api.body!['destinationDistrict'], 'Coblong');
       expect(api.body!['originCityId'], '31.71');
       expect(api.body!['destinationCityId'], '32.73');
       // SHIPPING_WEIGHT_PER_UNIT_GRAMS × quantity.

@@ -92,6 +92,11 @@ class TcgPreferenceStore {
 class TcgPreferenceNotifier extends Notifier<TcgPreferenceStore> {
   static const _deviceKey = 'pokepedia.card-languages.v1';
 
+  /// The device's copy of a signed-in buyer's choice, with whose it is, so a
+  /// feed can start on it while the account's is still being read — what
+  /// web's `pokepedia-card-languages` cookie does.
+  static const _accountKey = 'pokepedia.card-languages.account.v1';
+
   /// Saves run one after another: two in flight could land out of order and
   /// keep the older choice, as web's `saveCardLanguagePreference` notes.
   Future<void> _lastSave = Future.value();
@@ -115,6 +120,22 @@ class TcgPreferenceNotifier extends Notifier<TcgPreferenceStore> {
 
   Future<void> _restore(String? userId, int version) async {
     List<String>? stored;
+    if (userId != null) {
+      try {
+        final prefs = await SharedPreferences.getInstance();
+        final raw = prefs.getString(_accountKey);
+        final saved = raw == null ? null : jsonDecode(raw) as Map;
+        if (version != _version) return;
+        if (saved?['owner'] == userId) {
+          state = TcgPreferenceStore(
+            stored: _codes(saved?['codes']),
+            ready: true,
+          );
+        }
+      } catch (_) {
+        // No usable copy: wait for the account's.
+      }
+    }
     try {
       if (userId != null) {
         final row = await ref
@@ -130,10 +151,29 @@ class TcgPreferenceNotifier extends Notifier<TcgPreferenceStore> {
         stored = raw == null ? null : _codes(jsonDecode(raw));
       }
     } catch (_) {
-      // Unreadable: show every catalog rather than none.
+      // Unreadable: keep the device's copy, else show every catalog rather
+      // than none.
+      if (state.ready) return;
+      if (version == _version) state = const TcgPreferenceStore(ready: true);
+      return;
     }
     if (version != _version) return;
-    state = TcgPreferenceStore(stored: stored, ready: true);
+    if (!state.ready || !listEquals(state.stored, stored)) {
+      state = TcgPreferenceStore(stored: stored, ready: true);
+    }
+    if (userId != null) await _remember(userId, stored);
+  }
+
+  Future<void> _remember(String userId, List<String>? codes) async {
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      await prefs.setString(
+        _accountKey,
+        jsonEncode({'owner': userId, 'codes': codes}),
+      );
+    } catch (_) {
+      // Only costs the head start next launch.
+    }
   }
 
   static List<String>? _codes(Object? value) => value is List
@@ -166,6 +206,7 @@ class TcgPreferenceNotifier extends Notifier<TcgPreferenceStore> {
       return;
     }
 
+    unawaited(_remember(userId, next));
     final save = _lastSave.then(
       (_) => ref
           .read(supabaseClientProvider)
@@ -178,6 +219,7 @@ class TcgPreferenceNotifier extends Notifier<TcgPreferenceStore> {
       // A newer choice has already replaced this one: leave it be.
       if (version == _version) {
         state = TcgPreferenceStore(stored: previous, ready: true);
+        unawaited(_remember(userId, previous));
       }
       rethrow;
     }

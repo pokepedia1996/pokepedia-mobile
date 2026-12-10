@@ -1,3 +1,4 @@
+import '../../../../shared/utils/checkout_snapshot_image.dart';
 import '../../utils/package_payment.dart';
 
 /// A checkout a buyer started against this seller's listings and hasn't paid
@@ -262,7 +263,7 @@ PendingCheckout pendingCheckoutFromCart(Map<String, dynamic> row) {
         collectorNumber: entry['collector_number'] as String? ?? '',
         // `accept_bid_proposal` writes the art as `card_image`; cart
         // checkouts as `card_image_url` — read both, as `CheckoutDealLine`.
-        imageUrl: (entry['card_image'] ?? entry['card_image_url']) as String?,
+        imageUrl: checkoutSnapshotImage(entry),
         condition: entry['condition'] as String?,
         price: (entry['price'] as num?)?.toInt() ?? 0,
         quantity: (entry['quantity'] as num?)?.toInt() ?? 1,

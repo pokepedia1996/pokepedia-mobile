@@ -1,3 +1,4 @@
+import '../../../../shared/utils/checkout_snapshot_image.dart';
 import '../../../../shared/models/card_condition.dart';
 import '../../../../shared/models/card_model.dart';
 
@@ -74,16 +75,19 @@ class CheckoutDeal {
 
   int get quantity => lines.fold(0, (sum, line) => sum + line.quantity);
 
-  CheckoutDeal withStore({String? storeName, String? storeLogoUrl}) =>
-      CheckoutDeal(
-        externalId: externalId,
-        sellerId: sellerId,
-        lines: lines,
-        kind: kind,
-        expiresAt: expiresAt,
-        storeName: storeName ?? this.storeName,
-        storeLogoUrl: storeLogoUrl ?? this.storeLogoUrl,
-      );
+  CheckoutDeal withStore({
+    String? storeName,
+    String? storeLogoUrl,
+    List<CheckoutDealLine>? lines,
+  }) => CheckoutDeal(
+    externalId: externalId,
+    sellerId: sellerId,
+    lines: lines ?? this.lines,
+    kind: kind,
+    expiresAt: expiresAt,
+    storeName: storeName ?? this.storeName,
+    storeLogoUrl: storeLogoUrl ?? this.storeLogoUrl,
+  );
 }
 
 /// One snapshot line of a deal, as `accept_bid_proposal` writes it.
@@ -93,6 +97,7 @@ class CheckoutDealLine {
     required this.price,
     required this.quantity,
     this.cardId,
+    this.askOrderId,
     this.imageUrl,
     this.condition,
     this.sellerId,
@@ -102,8 +107,9 @@ class CheckoutDealLine {
     final condition = entry['condition'];
     return CheckoutDealLine(
       cardId: (entry['card_id'] as num?)?.toInt(),
+      askOrderId: (entry['ask_order_id'] as num?)?.toInt(),
       cardName: entry['card_name'] as String? ?? 'Kartu',
-      imageUrl: (entry['card_image'] ?? entry['card_image_url']) as String?,
+      imageUrl: checkoutSnapshotImage(entry),
       condition: condition is String ? CardConditionX.fromRaw(condition) : null,
       price: (entry['price'] as num?)?.toInt() ?? 0,
       quantity: (entry['quantity'] as num?)?.toInt() ?? 0,
@@ -112,12 +118,30 @@ class CheckoutDealLine {
   }
 
   final int? cardId;
+  final int? askOrderId;
   final String cardName;
   final String? imageUrl;
   final CardCondition? condition;
   final int price;
   final int quantity;
   final String? sellerId;
+
+  CheckoutDealLine withArtwork({
+    String? imageUrl,
+    String? cardName,
+    int? cardId,
+  }) => CheckoutDealLine(
+    cardId: this.cardId ?? cardId,
+    askOrderId: askOrderId,
+    cardName: this.cardName == 'Kartu'
+        ? cardName ?? this.cardName
+        : this.cardName,
+    imageUrl: this.imageUrl ?? imageUrl,
+    condition: condition,
+    sellerId: sellerId,
+    price: price,
+    quantity: quantity,
+  );
 
   int get subtotal => price * quantity;
 

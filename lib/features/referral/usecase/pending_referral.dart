@@ -22,7 +22,12 @@ class PendingReferral {
 
   /// The hosts an invite link may come from. The apex is listed for a link
   /// reaching the app by any other route, though only `www` is an App Link.
-  static const _hosts = {'www.pokepedia.id', 'pokepedia.id'};
+  static const _hosts = {
+    'www.toplo.id',
+    'toplo.id',
+    'www.pokepedia.id',
+    'pokepedia.id',
+  };
 
   /// The app's own scheme, `id.pokepedia.app://r/<code>`: it opens the app
   /// with no domain association, which is how an invite is tried locally

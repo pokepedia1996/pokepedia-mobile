@@ -15,6 +15,7 @@ import '../features/app_update/usecase/required_update_provider.dart';
 import '../features/onboarding/presentation/onboarding_page.dart';
 import '../features/notifications/presentation/widgets/in_app_banner_host.dart';
 import '../features/notifications/usecase/notification_push_notifier.dart';
+import '../features/notifications/usecase/remote_push_notifier.dart';
 import '../features/referral/usecase/pending_referral.dart';
 import '../shared/widgets/dismiss_keyboard_on_tap_outside.dart';
 import 'router/app_router.dart';
@@ -96,6 +97,7 @@ class _PokepediaAppState extends ConsumerState<PokepediaApp>
     // Kept alive for the life of the app: it follows the session on its own,
     // subscribing to this user's notifications and showing them.
     ref.watch(notificationPushProvider);
+    ref.watch(remotePushRegistrationProvider);
 
     return MaterialApp.router(
       title: 'Toplo',

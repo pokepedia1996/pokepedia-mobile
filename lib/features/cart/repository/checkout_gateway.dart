@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 import '../../../core/network/pokepedia_api.dart';
+import '../../../shared/utils/checkout_snapshot_image.dart';
 import '../../../core/providers/supabase_provider.dart';
 import '../../expansions/repository/models/store_identity.dart';
 import 'cart_repository.dart';
@@ -238,6 +239,10 @@ class CheckoutGateway {
   /// it — is no longer needed.
   Future<List<CourierOption>> fetchRates({
     required String originCityId,
+    String? addressSlug,
+    String? sellerId,
+    String? destinationPostalCode,
+    String? destinationDistrict,
     required String destinationCityId,
     required int quantity,
     required int itemValue,
@@ -250,6 +255,10 @@ class CheckoutGateway {
   }) async {
     final quote = await fetchRateQuote(
       originCityId: originCityId,
+      addressSlug: addressSlug,
+      sellerId: sellerId,
+      destinationPostalCode: destinationPostalCode,
+      destinationDistrict: destinationDistrict,
       destinationCityId: destinationCityId,
       quantity: quantity,
       itemValue: itemValue,
@@ -268,6 +277,10 @@ class CheckoutGateway {
   /// empty list is the route, the seller's whitelist, or an outage.
   Future<RateQuote> fetchRateQuote({
     required String originCityId,
+    String? addressSlug,
+    String? sellerId,
+    String? destinationPostalCode,
+    String? destinationDistrict,
     required String destinationCityId,
     required int quantity,
     required int itemValue,
@@ -280,6 +293,12 @@ class CheckoutGateway {
   }) async {
     final json = await _api.post('/api/shipping/rates', {
       'originCityId': originCityId,
+      if (addressSlug != null) 'addressSlug': addressSlug,
+      if (sellerId != null) 'sellerId': sellerId,
+      if (destinationPostalCode != null)
+        'destinationPostalCode': destinationPostalCode,
+      if (destinationDistrict != null)
+        'destinationDistrict': destinationDistrict,
       'destinationCityId': destinationCityId,
       'weight': kShippingWeightPerUnitGrams * (quantity < 1 ? 1 : quantity),
       if (itemValue > 0) 'itemValue': itemValue,
@@ -592,6 +611,49 @@ class CheckoutGateway {
       for (final row in rows.whereType<Map<String, dynamic>>())
         if (CheckoutDeal.fromCartRow(row) case final deal?) deal,
     ];
+    // Combined snapshots can name only an ask listing. Resolve its card just
+    // for display; the snapshot remains authoritative for price and quantity.
+    final asks = <int, Map<String, dynamic>>{};
+    final cards = <int, Map<String, dynamic>>{};
+    final askIds = {
+      for (final deal in deals)
+        for (final line in deal.lines)
+          if (line.askOrderId != null) line.askOrderId!,
+    };
+    final cardIds = {
+      for (final deal in deals)
+        for (final line in deal.lines)
+          if (line.cardId != null && line.imageUrl == null) line.cardId!,
+    };
+    if (askIds.isNotEmpty) {
+      try {
+        final rows = await _client
+            .from('listings')
+            .select('id, card_id, title, photo_urls')
+            .inFilter('id', askIds.toList());
+        for (final row in rows) {
+          asks[(row['id'] as num).toInt()] = row;
+          if (row['card_id'] is num) {
+            cardIds.add((row['card_id'] as num).toInt());
+          }
+        }
+      } catch (_) {
+        // Missing display metadata must not make an accepted deal unpayable.
+      }
+    }
+    if (cardIds.isNotEmpty) {
+      try {
+        final rows = await _client
+            .from('cards')
+            .select('id, name_id, image_url')
+            .inFilter('id', cardIds.toList());
+        for (final row in rows) {
+          cards[(row['id'] as num).toInt()] = row;
+        }
+      } catch (_) {
+        // Snapshot artwork and proposal photos still render when available.
+      }
+    }
     final stores = await fetchStoreIdentities(
       _client,
       deals.map((deal) => deal.sellerId),
@@ -599,6 +661,25 @@ class CheckoutGateway {
     return [
       for (final deal in deals)
         deal.withStore(
+          lines: [
+            for (final line in deal.lines)
+              () {
+                final ask = asks[line.askOrderId];
+                final cardId =
+                    line.cardId ?? (ask?['card_id'] as num?)?.toInt();
+                final card = cards[cardId];
+                final photos = ask?['photo_urls'];
+                return line.withArtwork(
+                  cardId: cardId,
+                  cardName:
+                      card?['name_id'] as String? ?? ask?['title'] as String?,
+                  imageUrl: checkoutSnapshotImage({
+                    'card_image': card?['image_url'],
+                    'photo_urls': photos,
+                  }),
+                );
+              }(),
+          ],
           storeName: stores[deal.sellerId]?.storeName,
           storeLogoUrl: stores[deal.sellerId]?.storeLogoUrl,
         ),

@@ -1,13 +1,15 @@
+import 'helpers/tcg_overrides.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/rendering.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:pokepedia_mobile/core/theme/app_theme.dart';
 import 'package:pokepedia_mobile/features/market/presentation/market_page.dart';
 import 'package:pokepedia_mobile/features/market/repository/market_repository.dart';
-import 'package:pokepedia_mobile/features/market/repository/models/listing_facets.dart';
 import 'package:pokepedia_mobile/features/market/repository/models/market_page.dart';
 import 'package:pokepedia_mobile/features/market/usecase/market_notifier.dart';
 import 'package:pokepedia_mobile/shared/models/store_model.dart';
+import 'package:pokepedia_mobile/shared/widgets/tcg_scope_button.dart';
 import 'package:pokepedia_mobile/core/catalog/tcg_preference.dart';
 
 class _FakeRepo implements MarketRepository {
@@ -51,45 +53,50 @@ class _FakeRepo implements MarketRepository {
 /// throws away most of the feed, then what they are hunting, then what it is,
 /// then who is selling it.
 void main() {
-  testWidgets('the sections run bulk, rarity, type, store', (tester) async {
-    tester.view.physicalSize = const Size(390 * 3, 1400 * 3);
-    tester.view.devicePixelRatio = 3;
-    addTearDown(tester.view.reset);
+  testWidgets(
+    'Market controls: sort on the left, Filter and TCG on the right',
+    (tester) async {
+      // Wider than a phone: the test font draws every letter as a full
+      // square, so at 390 the chips alone fill the row. The room left over
+      // here is what a phone has, and where it goes is what's checked.
+      tester.view.physicalSize = const Size(600 * 3, 1400 * 3);
+      tester.view.devicePixelRatio = 3;
+      addTearDown(tester.view.reset);
 
-    await tester.pumpWidget(
-      ProviderScope(
-        overrides: [marketRepositoryProvider.overrideWithValue(_FakeRepo())],
-        child: MaterialApp(theme: AppTheme.light, home: const MarketPage()),
-      ),
-    );
-    await tester.pumpAndSettle();
-
-    await tester.tap(find.text('Filter'));
-    await tester.pumpAndSettle();
-
-    double topOf(String label) => tester.getRect(find.text(label)).top;
-
-    final order = [
-      'Feeds',
-      'Rarity',
-      'Tipe Kartu',
-      'Tipe Toko',
-      'Bahasa',
-      'Kondisi',
-      'Lokasi',
-      'Harga (IDR)',
-    ];
-    final tops = [for (final label in order) topOf(label)];
-
-    for (var i = 1; i < tops.length; i++) {
-      expect(
-        tops[i],
-        greaterThan(tops[i - 1]),
-        reason: '${order[i]} should sit below ${order[i - 1]}',
+      await tester.pumpWidget(
+        ProviderScope(
+          overrides: [
+            ...tcgOverrides(),
+            marketRepositoryProvider.overrideWithValue(_FakeRepo()),
+          ],
+          child: MaterialApp(theme: AppTheme.light, home: const MarketPage()),
+        ),
       );
-    }
+      await tester.pumpAndSettle();
 
-    // Sealed reached the sheet, which only the facet-driven list can do.
-    expect(find.text('Produk Segel'), findsOneWidget);
-  });
+      final sort = tester.getRect(
+        find.byKey(const ValueKey('market-sort-button')),
+      );
+      final filter = tester.getRect(
+        find.byKey(const ValueKey('market-filter-button')),
+      );
+      final tcg = tester.getRect(find.byType(TcgScopeButton));
+      expect(find.text('Terbaru'), findsOneWidget);
+      // Whole, not ellipsized into half the free space.
+      final label = tester.renderObject<RenderParagraph>(find.text('Terbaru'));
+      expect(label.didExceedMaxLines, isFalse);
+      expect(find.text('TCG'), findsOneWidget);
+
+      // One row.
+      expect(sort.center.dy, closeTo(filter.center.dy, 2));
+      expect(filter.center.dy, closeTo(tcg.center.dy, 2));
+      // Sort hugs the left edge; Filter then TCG hug the right one.
+      expect(sort.left, closeTo(16, 1));
+      expect(tcg.right, closeTo(600 - 16, 1));
+      expect(tcg.left - filter.right, closeTo(8, 1));
+      // The space between is the gap the mockup leaves.
+      expect(filter.left - sort.right, greaterThan(40));
+      expect(tester.takeException(), isNull);
+    },
+  );
 }

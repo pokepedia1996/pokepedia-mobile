@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -9,6 +11,7 @@ import '../../../shared/widgets/app_search_field.dart';
 import '../../../shared/widgets/app_top_bar.dart';
 import '../../../app/tab_reselect.dart';
 import '../../../app/router/routes.dart';
+import '../../../core/catalog/tcg_preference.dart';
 import '../../../core/theme/app_radius.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../core/theme/app_typography.dart';
@@ -16,9 +19,11 @@ import '../../../shared/widgets/app_bottom_nav.dart';
 import '../../../shared/widgets/empty_state.dart';
 import '../../../shared/widgets/listing_card.dart';
 import '../../../shared/widgets/app_loader.dart';
+import '../../../shared/widgets/shimmer_box.dart';
 import '../../../shared/widgets/store_card.dart';
 import '../usecase/market_notifier.dart';
 import 'widgets/listing_filter_sheet.dart';
+import 'widgets/listing_rail.dart';
 
 /// Ports `app/market/page.tsx` — marketplace bucket tabs
 /// (Semua/Listing/Buylist/Toko), search, and the listing sort/filter rail
@@ -119,8 +124,19 @@ class _MarketPageState extends ConsumerState<MarketPage>
     return false;
   }
 
+  Timer? _searchDebounce;
+
+  /// One read per pause in typing, not one per keystroke.
+  void _onSearchChanged(String value) {
+    _searchDebounce?.cancel();
+    _searchDebounce = Timer(const Duration(milliseconds: 150), () {
+      if (mounted) ref.read(marketQueryProvider.notifier).state = value;
+    });
+  }
+
   @override
   void dispose() {
+    _searchDebounce?.cancel();
     _tabController.dispose();
     super.dispose();
   }
@@ -177,8 +193,7 @@ class _MarketPageState extends ConsumerState<MarketPage>
                   AppTopBar(
                     searchField: AppSearchField(
                       hintText: 'Cari kartu atau toko...',
-                      onChanged: (v) =>
-                          ref.read(marketQueryProvider.notifier).state = v,
+                      onChanged: _onSearchChanged,
                       onScan: () => context.push(Routes.scan),
                     ),
                   ),
@@ -249,92 +264,48 @@ class _SortFilterBar extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final sort = ref.watch(marketSortProvider);
     final filters = ref.watch(marketFiltersProvider);
-    final colors = context.appColors;
+    // Read ahead, so the counts are there when the filter sheet opens.
+    ref.watch(bucketProvider);
+    ref.watch(catalogScopeProvider);
+    ref.read(marketFacetsProvider);
 
     return Padding(
       padding: const EdgeInsets.fromLTRB(16, 8, 16, 0),
 
-      // Sized to their labels rather than each taking a share of the
-      // screen: controls that read as chips, not as full-width actions
-      // competing with the grid below them. The TCG menu sits on the left,
-      // sort and filter on the right, and those two give way (their labels
-      // ellipsize) before anything overflows a narrow phone.
-      child: Row(
-        children: [
-          // Which TCGs the feed holds — web's TCG menu beside the feed.
-          const TcgScopeButton(),
-          const SizedBox(width: 8),
-          Expanded(
-            child: Row(
-              mainAxisAlignment: MainAxisAlignment.end,
-              children: [
-                Flexible(
-                  child: OutlinedButton.icon(
-                    onPressed: () =>
-                        showListingSheet(context, const _SortSheet()),
-                    style: _railButton(),
-                    icon: const Icon(LucideIcons.arrowUpDown, size: 15),
-                    label: Text(
-                      sort.labelId,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                    ),
-                  ),
-                ),
-
-                const SizedBox(width: 8),
-                Flexible(
-                  child: OutlinedButton.icon(
-                    onPressed: () => showListingSheet(
-                      context,
-                      ListingFilterSheet(
-                        initial: ref.read(marketFiltersProvider),
-                        facets: marketFacetsProvider,
-                        showWishlist: true,
-                        onApply: (filters, _) =>
-                            ref.read(marketFiltersProvider.notifier).state =
-                                filters,
-                      ),
-                    ),
-                    style: filters.activeCount > 0
-                        ? _railButton().copyWith(
-                            foregroundColor: WidgetStatePropertyAll(
-                              colors.primary,
-                            ),
-                            side: WidgetStatePropertyAll(
-                              BorderSide(
-                                color: colors.primary.withValues(alpha: 0.4),
-                              ),
-                            ),
-                          )
-                        : _railButton(),
-                    icon: const Icon(LucideIcons.listFilter, size: 15),
-                    label: Text(
-                      filters.activeCount > 0
-                          ? 'Filter (${filters.activeCount})'
-                          : 'Filter',
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                    ),
-                  ),
-                ),
-              ],
-            ),
-          ),
-        ],
+      child: ListingRail(
+        sort: ListingSortButton(
+          key: const ValueKey('market-sort-button'),
+          label: sort.labelId,
+          onPressed: () => showListingSheet(context, const _SortSheet()),
+        ),
+        filter: ListingFilterButton(
+          key: const ValueKey('market-filter-button'),
+          count: filters.activeCount,
+          onPressed: () {
+            ref.invalidate(marketFacetSnapshotsProvider);
+            showListingSheet(
+              context,
+              ListingFilterSheet(
+                initial: ref.read(marketFiltersProvider),
+                facets: marketFacetsProvider,
+                approximateCounts: true,
+                showWishlist: true,
+                showHideBulk: true,
+                onApply: (next, _) {
+                  // An unchanged "Terapkan" keeps the feed as it is.
+                  if (next != ref.read(marketFiltersProvider)) {
+                    ref.read(marketFiltersProvider.notifier).state = next;
+                  }
+                },
+              ),
+            );
+          },
+        ),
+        tcg: const TcgScopeButton(),
       ),
     );
   }
 }
-
-/// The rail chips are shorter and tighter than a standard button — they
-/// label the grid rather than act on it.
-ButtonStyle _railButton() => OutlinedButton.styleFrom(
-  minimumSize: const Size(0, 34),
-  padding: const EdgeInsets.symmetric(horizontal: 12),
-  tapTargetSize: MaterialTapTargetSize.shrinkWrap,
-  visualDensity: VisualDensity.compact,
-);
 
 /// Ports `SortRadioGroup` — label on the left, radio dot on the right.
 class _SortSheet extends ConsumerWidget {
@@ -455,13 +426,13 @@ class _ListingGridState extends ConsumerState<_ListingGrid> {
           curve: Curves.easeOutCubic,
         );
       }
-      ref.read(marketListingsProvider(widget.bucket).notifier).retry();
+      ref.read(marketListingsProvider(widget.bucket).notifier).refresh();
     });
 
     final state = ref.watch(marketListingsProvider(widget.bucket));
     final notifier = ref.read(marketListingsProvider(widget.bucket).notifier);
 
-    if (state.loading) return const AppLoader();
+    if (state.loading) return const _ListingSkeleton();
     if (state.error) {
       return RefreshIndicator(
         onRefresh: notifier.refresh,
@@ -542,6 +513,23 @@ class _ListingGridState extends ConsumerState<_ListingGrid> {
           ],
         ),
       ),
+    );
+  }
+}
+
+/// The feed's shape while its first page is on the way.
+class _ListingSkeleton extends StatelessWidget {
+  const _ListingSkeleton();
+
+  @override
+  Widget build(BuildContext context) {
+    return GridView.builder(
+      physics: const NeverScrollableScrollPhysics(),
+      padding: const EdgeInsets.fromLTRB(16, 12, 16, 0),
+      gridDelegate: listingGridDelegate(context, showSeller: true),
+      itemCount: 6,
+      itemBuilder: (_, __) =>
+          ShimmerBox(borderRadius: BorderRadius.circular(AppRadius.md)),
     );
   }
 }

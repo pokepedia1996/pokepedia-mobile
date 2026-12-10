@@ -60,4 +60,24 @@ class NotificationsRepository {
       _client.rpc('mark_notification_read', params: {'p_slug': slug});
 
   Future<void> markAllRead() => _client.rpc('mark_all_notifications_read');
+
+  /// Where the server's push (FCM) reaches this phone, for the signed-in
+  /// user. A token another account had moves to this one.
+  Future<void> registerPushToken({
+    required String token,
+    required String platform,
+    String? appVersion,
+  }) => _client.rpc(
+    'register_push_token',
+    params: {
+      'p_token': token,
+      'p_platform': platform,
+      'p_app_version': appVersion,
+    },
+  );
+
+  /// Stops push to this phone for the signed-in user. Needs the session, so
+  /// it is called before signing out.
+  Future<void> unregisterPushToken(String token) =>
+      _client.rpc('unregister_push_token', params: {'p_token': token});
 }

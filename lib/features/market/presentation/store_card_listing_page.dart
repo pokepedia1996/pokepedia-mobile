@@ -1,3 +1,4 @@
+import '../../cart/presentation/verified_cart_action.dart';
 import 'dart:async';
 
 import 'package:flutter/material.dart';
@@ -38,12 +39,12 @@ import '../../cart/repository/cart_repository.dart';
 import '../../chat/repository/models/chat_models.dart';
 import '../../chat/usecase/chat_notifier.dart';
 import '../../user/usecase/user_notifier.dart';
-import '../../cart/usecase/cart_notifier.dart';
 import '../../expansions/presentation/widgets/card_details_section.dart';
 import '../../proposals/presentation/widgets/make_offer_sheet.dart';
 import '../../proposals/repository/models/listing_offer_model.dart';
 import '../../proposals/usecase/proposals_notifier.dart';
 import '../../portfolio/usecase/portfolio_notifier.dart';
+import '../../expansions/usecase/expansions_notifier.dart';
 import '../usecase/market_notifier.dart';
 import '../../../core/errors/user_message.dart';
 import '../../../shared/widgets/app_network_image.dart';
@@ -112,8 +113,11 @@ class _StoreCardListingPageState extends ConsumerState<StoreCardListingPage> {
   ) async {
     final messenger = ScaffoldMessenger.of(context);
     try {
-      await ref.read(cartProvider.notifier).add(listing.id, quantity);
+      await addToCartWithVerification(context, ref, listing.id, quantity);
     } on CartException catch (e) {
+      if (e.code == 'phone_verification_cancelled') {
+        return;
+      }
       messenger.clearSnackBars();
       messenger.showSnackBar(SnackBar(content: Text(userFacingError(e))));
       return;
@@ -514,9 +518,10 @@ class _StoreCardListingPageState extends ConsumerState<StoreCardListingPage> {
                 // order. The market data is per card, not per listing, so a
                 // buyer comparing this seller's price against the market
                 // sees exactly what the WTB page shows.
-                SalesHistorySection(cardId: card.id),
-                const SizedBox(height: 16),
+                // The price trend first, then the sales behind it.
                 MarketActivitySection(cardId: card.id),
+                const SizedBox(height: 16),
+                SalesHistorySection(cardId: card.id),
 
                 const SizedBox(height: 20),
                 Divider(height: 1, color: context.borderColor),
@@ -544,19 +549,30 @@ class _StoreCardListingPageState extends ConsumerState<StoreCardListingPage> {
           );
         },
         loading: () => const AppLoader(),
-        error: (_, __) => EmptyState(
-          icon: LucideIcons.circleAlert,
-          title: 'Gagal memuat listing',
-          action: OutlinedButton(
-            onPressed: () => ref.invalidate(
-              storeCardListingsProvider((
-                storeSlug: widget.storeSlug,
-                cardId: widget.cardId,
-              )),
-            ),
-            child: const Text('Coba lagi'),
-          ),
-        ),
+        // A retry under way keeps the last error by default: show it working.
+        error: (_, __) => async.isLoading
+            ? const AppLoader()
+            : EmptyState(
+                icon: LucideIcons.circleAlert,
+                title: 'Gagal memuat listing',
+                action: OutlinedButton(
+                  key: const ValueKey('store-card-retry'),
+                  // The store and the card are read once per session and
+                  // kept, failures included: re-running this page's read
+                  // alone hands it the same stored failure, and the tap
+                  // does nothing. Drop them too, so all three are re-read.
+                  onPressed: () => ref
+                    ..invalidate(storeDetailProvider(widget.storeSlug))
+                    ..invalidate(cardDetailProvider(widget.cardId))
+                    ..invalidate(
+                      storeCardListingsProvider((
+                        storeSlug: widget.storeSlug,
+                        cardId: widget.cardId,
+                      )),
+                    ),
+                  child: const Text('Coba lagi'),
+                ),
+              ),
       ),
     );
   }

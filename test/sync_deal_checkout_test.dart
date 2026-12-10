@@ -73,6 +73,10 @@ class _DealGateway implements CheckoutGateway {
 
   @override
   Future<RateQuote> fetchRateQuote({
+    String? addressSlug,
+    String? sellerId,
+    String? destinationPostalCode,
+    String? destinationDistrict,
     required String originCityId,
     required String destinationCityId,
     required int quantity,

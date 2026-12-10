@@ -1,3 +1,5 @@
+import '../../../../shared/widgets/map_picker_sheet.dart';
+import '../../../../shared/utils/geocode.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -56,6 +58,64 @@ class _AddressFormSheetState extends ConsumerState<_AddressFormSheet> {
   AreaOption? _city;
   AreaOption? _district;
   bool _makePrimary = false;
+  bool _areasSeeded = false;
+  double? _latitude;
+  double? _longitude;
+  bool _pinCleared = false;
+  bool _picking = false;
+
+  void _clearPin() {
+    if (_latitude == null && _longitude == null) return;
+    setState(() {
+      _latitude = null;
+      _longitude = null;
+      _pinCleared = true;
+    });
+  }
+
+  Future<void> _pickLocation({bool current = true}) async {
+    if (_picking || _saving) return;
+    FocusScope.of(context).unfocus();
+    setState(() => _picking = true);
+    try {
+      final picked = await ref.read(addressMapPickerProvider)(
+        context,
+        initialLatitude: _latitude,
+        initialLongitude: _longitude,
+        startAtCurrentLocation: current,
+      );
+      if (picked == null || !mounted) return;
+      final catalog = await ref.read(areaCatalogProvider.future);
+      if (!mounted) return;
+      final result = picked.result ?? GeocodeResult.empty;
+      final areas = resolveArea(catalog, result);
+      setState(() {
+        _areasSeeded = true;
+        _latitude = picked.latitude;
+        _longitude = picked.longitude;
+        _pinCleared = false;
+        _province = areas.province;
+        _city = areas.city;
+        _district = areas.district;
+        _fullAddress.text = result.street ?? result.displayName ?? '';
+        final postal = result.postalCode ?? '';
+        _postalCode.text = RegExp(r'^\d{5}$').hasMatch(postal) ? postal : '';
+        _error = areas.district == null || _fullAddress.text.isEmpty
+            ? 'Lengkapi wilayah dan alamat yang belum terbaca dari peta.'
+            : null;
+      });
+    } catch (_) {
+      if (mounted) {
+        setState(
+          () => _error =
+              'Lokasi belum bisa dimuat. Isi alamat secara manual atau coba lagi.',
+        );
+      }
+    } finally {
+      if (mounted) setState(() => _picking = false);
+    }
+  }
+
   bool _saving = false;
   String? _error;
 
@@ -65,6 +125,8 @@ class _AddressFormSheetState extends ConsumerState<_AddressFormSheet> {
   void initState() {
     super.initState();
     final address = widget.address;
+    _latitude = address?.latitude;
+    _longitude = address?.longitude;
     _label = TextEditingController(text: address?.label ?? '');
     _contactName = TextEditingController(text: address?.contactName ?? '');
     _contactPhone = TextEditingController(text: address?.contactPhone ?? '');
@@ -92,7 +154,8 @@ class _AddressFormSheetState extends ConsumerState<_AddressFormSheet> {
   /// available to resolve its stored codes.
   void _seedAreas(AreaCatalog catalog) {
     final address = widget.address;
-    if (address == null || _province != null) return;
+    if (address == null || _areasSeeded) return;
+    _areasSeeded = true;
     _province = catalog.findProvince(address.provinceId);
     _city = catalog.findRegency(address.cityId);
     _district = catalog.findDistrict(address.districtId);
@@ -130,6 +193,13 @@ class _AddressFormSheetState extends ConsumerState<_AddressFormSheet> {
     final error = _isEdit
         ? await repository.updateAddress(
             id: widget.address!.id,
+            clearCoordinates:
+                _pinCleared ||
+                widget.address!.cityId != city.code ||
+                widget.address!.districtId != district.code ||
+                widget.address!.fullAddress != _fullAddress.text.trim(),
+            latitude: _latitude,
+            longitude: _longitude,
             label: _label.text.trim(),
             contactName: _contactName.text.trim(),
             contactPhone: _contactPhone.text.trim(),
@@ -141,6 +211,8 @@ class _AddressFormSheetState extends ConsumerState<_AddressFormSheet> {
             notes: notes.isEmpty ? null : notes,
           )
         : await repository.createAddress(
+            latitude: _latitude,
+            longitude: _longitude,
             label: _label.text.trim(),
             contactName: _contactName.text.trim(),
             contactPhone: _contactPhone.text.trim(),
@@ -231,6 +303,23 @@ class _AddressFormSheetState extends ConsumerState<_AddressFormSheet> {
               ),
             ),
             const SizedBox(height: 12),
+            OutlinedButton.icon(
+              onPressed: _saving || _picking ? null : () => _pickLocation(),
+              icon: const Icon(LucideIcons.locateFixed),
+              label: const Text('Pakai lokasiku'),
+            ),
+            if (_latitude != null)
+              TextButton(
+                onPressed: _saving || _picking
+                    ? null
+                    : () => _pickLocation(current: false),
+                child: const Text('Ubah titik peta'),
+              ),
+            if (_pinCleared)
+              const Text(
+                'Alamat berubah. Pilih ulang titik peta jika diperlukan.',
+              ),
+            const SizedBox(height: 12),
             catalogAsync.when(
               data: (catalog) {
                 _seedAreas(catalog);
@@ -242,6 +331,7 @@ class _AddressFormSheetState extends ConsumerState<_AddressFormSheet> {
                       value: _province,
                       options: catalog.provinces,
                       onSelected: (option) => setState(() {
+                        _clearPin();
                         _province = option;
                         _city = null;
                         _district = null;
@@ -256,6 +346,7 @@ class _AddressFormSheetState extends ConsumerState<_AddressFormSheet> {
                           ? const []
                           : catalog.regenciesOf(_province!.code),
                       onSelected: (option) => setState(() {
+                        _clearPin();
                         _city = option;
                         _district = null;
                       }),
@@ -268,8 +359,10 @@ class _AddressFormSheetState extends ConsumerState<_AddressFormSheet> {
                       options: _city == null
                           ? const []
                           : catalog.districtsOf(_city!.code),
-                      onSelected: (option) =>
-                          setState(() => _district = option),
+                      onSelected: (option) => setState(() {
+                        _clearPin();
+                        _district = option;
+                      }),
                     ),
                   ],
                 );
@@ -301,6 +394,7 @@ class _AddressFormSheetState extends ConsumerState<_AddressFormSheet> {
               isRequired: true,
               child: TextField(
                 controller: _fullAddress,
+                onChanged: (_) => _clearPin(),
                 maxLines: 3,
                 maxLength: 500,
                 decoration: const InputDecoration(
@@ -332,7 +426,7 @@ class _AddressFormSheetState extends ConsumerState<_AddressFormSheet> {
             ],
             const SizedBox(height: 14),
             ElevatedButton(
-              onPressed: _saving ? null : _save,
+              onPressed: _saving || _picking ? null : _save,
               style: ElevatedButton.styleFrom(
                 minimumSize: const Size.fromHeight(48),
               ),

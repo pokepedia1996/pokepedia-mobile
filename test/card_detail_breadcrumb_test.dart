@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:pokepedia_mobile/features/expansions/presentation/widgets/market_activity_section.dart';
 import 'package:pokepedia_mobile/core/providers/auth_provider.dart';
 import 'package:pokepedia_mobile/core/theme/app_theme.dart';
 import 'package:pokepedia_mobile/features/cart/repository/cart_repository.dart';
@@ -98,6 +99,17 @@ void main() {
 
     // The code, uppercased — not a gap where the name will be.
     expect(find.text('SV2A'), findsOneWidget);
+  });
+
+  testWidgets('the price chart comes before the sales history', (tester) async {
+    await _pump(tester);
+    final chart = tester.getRect(
+      find.byType(MarketActivitySection, skipOffstage: false),
+    );
+    final history = tester.getRect(
+      find.byType(SalesHistorySection, skipOffstage: false),
+    );
+    expect(chart.bottom, lessThanOrEqualTo(history.top));
   });
 
   testWidgets('the bar carries the cart', (tester) async {

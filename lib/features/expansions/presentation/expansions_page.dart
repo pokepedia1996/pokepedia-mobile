@@ -389,6 +389,15 @@ class _PackCollection extends StatelessWidget {
   final List<PackModel> packs;
   final CardViewMode viewMode;
 
+  /// `go`, not `push`, as every other way into an expansion does. A push
+  /// leaves the location on the list (`/advanced-search`), so the expansion
+  /// existed only as a layer above it: anything that rebuilt navigation from
+  /// the location while a card was open dropped it, and Back from the card
+  /// landed on this list. Gone to, the expansion is the location, and the
+  /// list sits under it on the branch all the same.
+  void _open(BuildContext context, PackModel pack) =>
+      context.go(Routes.packDetail(pack.slug));
+
   @override
   Widget build(BuildContext context) {
     if (viewMode == CardViewMode.list) {
@@ -399,7 +408,7 @@ class _PackCollection extends StatelessWidget {
               padding: const EdgeInsets.only(bottom: 10),
               child: ExpansionListItem(
                 pack: pack,
-                onTap: () => context.push(Routes.packDetail(pack.slug)),
+                onTap: () => _open(context, pack),
               ),
             ),
         ],
@@ -421,7 +430,7 @@ class _PackCollection extends StatelessWidget {
         final pack = packs[i];
         return PackCard(
           pack: pack,
-          onTap: () => context.push(Routes.packDetail(pack.slug)),
+          onTap: () => _open(context, pack),
         );
       },
     );

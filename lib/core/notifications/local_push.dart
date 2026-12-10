@@ -4,15 +4,16 @@ import 'dart:io';
 import 'package:flutter/foundation.dart';
 import 'package:flutter_local_notifications/flutter_local_notifications.dart';
 
+import 'remote_push.dart';
+
 /// Raises OS notifications from inside the app.
 ///
-/// Not remote push: the server's pipeline (`supabase/functions/push-notifications`)
-/// speaks Web Push over VAPID, which only a browser can receive. What reaches
-/// the app is the `notifications` row itself, over Realtime, and this turns
-/// that row into a notification the phone shows. The consequence is the
-/// honest one — it fires while the app is running, not after the OS has
-/// stopped it. Delivering to a killed app needs FCM/APNs and a sender that
-/// holds those credentials.
+/// For a `notifications` row that reached the running app over Realtime.
+/// Push from the server, which reaches a closed app too, is [RemotePush]
+/// (FCM); when that is registered, a backgrounded app leaves the
+/// notification to it rather than raising a second one (see `deliveryFor`).
+/// This stays the path for phones FCM can't reach: permission given but no
+/// token yet, or no Google Play services.
 class LocalPush {
   LocalPush._();
 
@@ -36,6 +37,10 @@ class LocalPush {
 
   bool _ready = false;
   bool _permitted = false;
+
+  /// The permission request in flight. Launch and push registration both
+  /// ask; two requests at once would race the OS sheet.
+  Future<bool>? _asking;
 
   /// The channel the rows land in. Android groups and lets the user silence
   /// notifications per channel, so this is deliberately one channel for
@@ -96,7 +101,10 @@ class LocalPush {
 
   /// Asks for notification permission up front, at launch. The OS shows its
   /// sheet once; after that this only reads the answer back.
-  Future<bool> requestPermission() async {
+  Future<bool> requestPermission() =>
+      _asking ??= _requestPermission().whenComplete(() => _asking = null);
+
+  Future<bool> _requestPermission() async {
     try {
       await init();
       return await _ensurePermission();

@@ -1,3 +1,6 @@
+import '../../../core/providers/catalog_language_provider.dart';
+import '../../../core/catalog/tcg_preference.dart';
+import '../../../shared/widgets/tcg_scope_button.dart';
 import 'dart:async';
 
 import 'package:flutter/material.dart';
@@ -29,6 +32,7 @@ import '../../user/usecase/user_notifier.dart';
 import '../repository/models/store_feedback.dart';
 import '../usecase/market_notifier.dart';
 import 'widgets/listing_filter_sheet.dart';
+import 'widgets/listing_rail.dart';
 import 'widgets/store_share_sheet.dart';
 import '../../moderation/presentation/blocked_user_notice.dart';
 import '../../moderation/presentation/user_safety_menu.dart';
@@ -63,6 +67,7 @@ extension _StoreTabX on _StoreTab {
 
 class _StoreDetailPageState extends ConsumerState<StoreDetailPage> {
   final _searchController = TextEditingController();
+  final _scroll = ScrollController();
 
   _StoreTab _tab = _StoreTab.shop;
   String _query = '';
@@ -78,12 +83,93 @@ class _StoreDetailPageState extends ConsumerState<StoreDetailPage> {
   /// search. Which TCGs show is the buyer's TCG preference.
   MarketFilters _filters = const MarketFilters();
   MarketSort _sort = MarketSort.createdDesc;
+  CatalogScope _scope = CatalogScope.all;
+  final _listingControls = GlobalKey();
+  bool _pickingTcg = false;
+
+  void _resetListingScroll() {
+    final context = _listingControls.currentContext;
+    if (context != null) {
+      Scrollable.ensureVisible(
+        context,
+        duration: const Duration(milliseconds: 250),
+      );
+    }
+  }
+
+  Future<void> _pickStoreTcg() async {
+    if (_pickingTcg) return;
+    _pickingTcg = true;
+    try {
+      final catalogs = await ref.read(catalogLanguagesProvider.future);
+      if (!mounted) return;
+      final codes = catalogs.map((c) => c.raw).toList();
+      final next = await showTcgSelectionSheet(
+        context,
+        catalogs: catalogs,
+        initial: _scope.codes ?? codes,
+      );
+      if (next == null || !mounted) return;
+      setState(() {
+        _scope = CatalogScope(normalizeTcgPreference(codes, next));
+      });
+      _resetListingScroll();
+    } catch (_) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(content: Text('Gagal memuat pilihan TCG. Coba lagi.')),
+        );
+      }
+    } finally {
+      _pickingTcg = false;
+    }
+  }
+
+  Future<void> _pickSort() async {
+    final next = await showModalBottomSheet<MarketSort>(
+      context: context,
+      builder: (context) => SafeArea(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            for (final sort in _storeSorts)
+              ListTile(
+                title: Text(sort.labelId),
+                trailing: _sort == sort ? const Icon(LucideIcons.check) : null,
+                onTap: () => Navigator.pop(context, sort),
+              ),
+          ],
+        ),
+      ),
+    );
+    if (next != null && mounted) {
+      setState(() => _sort = next);
+      _resetListingScroll();
+    }
+  }
+
   bool _following = false;
   bool _followingInitialised = false;
   bool _followBusy = false;
 
   @override
+  void didUpdateWidget(covariant StoreDetailPage oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.handle != widget.handle) {
+      _scope = CatalogScope.all;
+      _filters = const MarketFilters();
+      _sort = MarketSort.createdDesc;
+      _searchDebounce?.cancel();
+      _searchController.clear();
+      _query = '';
+      _search = '';
+      _followingInitialised = false;
+    }
+  }
+
+  @override
   void dispose() {
+    _scroll.dispose();
     _searchDebounce?.cancel();
     _searchController.dispose();
     super.dispose();
@@ -99,6 +185,7 @@ class _StoreDetailPageState extends ConsumerState<StoreDetailPage> {
 
   StoreFeedKey _feedKey(String sellerUserId) => (
     sellerUserId: sellerUserId,
+    scope: _scope,
     side: _tab == _StoreTab.buylist ? 'bid' : 'ask',
     search: _search,
     filters: _filters,
@@ -185,8 +272,7 @@ class _StoreDetailPageState extends ConsumerState<StoreDetailPage> {
   }
 
   /// How many filters are on, for the badge on the toggle.
-  int get _activeFilters =>
-      _filters.activeCount + (_sort == MarketSort.createdDesc ? 0 : 1);
+  int get _activeFilters => _filters.activeCount;
 
   /// The sorts web offers on a storefront.
   static const _storeSorts = [
@@ -211,18 +297,18 @@ class _StoreDetailPageState extends ConsumerState<StoreDetailPage> {
       ListingFilterSheet(
         initial: _filters,
         initialSort: _sort,
-        sortOptions: _storeSorts,
+        scopeOverride: _scope,
         showWishlist: true,
         everyTcg: true,
         facets: storeFacetsProvider((
           sellerUserId: sellerId,
+          scope: _scope,
           side: side,
           filters: _filters,
           search: _search,
         )),
         onApply: (filters, sort) => setState(() {
           _filters = filters;
-          _sort = sort;
         }),
       ),
     );
@@ -371,6 +457,7 @@ class _StoreDetailPageState extends ConsumerState<StoreDetailPage> {
             child: NotificationListener<ScrollNotification>(
               onNotification: (n) => _onScroll(n, feedKey),
               child: CustomScrollView(
+                controller: _scroll,
                 // Only what is on screen is built, so only what is on screen
                 // fetches and decodes its art. The default builds 250pt
                 // ahead in both directions, which on a store of large
@@ -419,11 +506,37 @@ class _StoreDetailPageState extends ConsumerState<StoreDetailPage> {
                                 onChanged: _onSearchChanged,
                               ),
                             ),
-                            _FilterToggle(
-                              count: _activeFilters,
-                              onPressed: _openFilters,
-                            ),
                           ],
+                        ),
+                      ),
+                    ),
+                    SliverToBoxAdapter(
+                      child: Padding(
+                        key: _listingControls,
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 16,
+                          vertical: 8,
+                        ),
+                        // As Market's: sort on the left, Filter and TCG on
+                        // the right.
+                        child: ListingRail(
+                          sort: ListingSortButton(
+                            key: const ValueKey('store-sort-button'),
+                            label: _sort.labelId,
+                            onPressed: _pickSort,
+                          ),
+                          filter: ListingFilterButton(
+                            key: const ValueKey('store-filter-button'),
+                            count: _activeFilters,
+                            onPressed: () async {
+                              await _openFilters();
+                              if (mounted) _resetListingScroll();
+                            },
+                          ),
+                          tcg: _StoreTcgChip(
+                            scope: _scope,
+                            onPressed: _pickStoreTcg,
+                          ),
                         ),
                       ),
                     ),
@@ -991,63 +1104,29 @@ class _AboutRow extends StatelessWidget {
   }
 }
 
-/// The filter button, carrying how many filters are on — otherwise a
-/// filtered grid and an empty one look the same.
-class _FilterToggle extends StatelessWidget {
-  const _FilterToggle({required this.count, required this.onPressed});
+/// The store's own TCG scope, on Market's TCG chip. Only this grid: the
+/// account preference is untouched.
+class _StoreTcgChip extends ConsumerWidget {
+  const _StoreTcgChip({required this.scope, required this.onPressed});
 
-  final int count;
-  final VoidCallback? onPressed;
+  final CatalogScope scope;
+  final VoidCallback onPressed;
 
   @override
-  Widget build(BuildContext context) {
-    final colors = context.appColors;
-
-    return Center(
-      child: Material(
-        color: Theme.of(context).cardColor.withValues(alpha: 0.92),
-        shape: CircleBorder(side: BorderSide(color: context.borderColor)),
-        clipBehavior: Clip.antiAlias,
-        child: InkWell(
-          onTap: onPressed,
-          child: SizedBox(
-            width: 40,
-            height: 40,
-            child: Stack(
-              alignment: Alignment.center,
-              children: [
-                Icon(
-                  LucideIcons.slidersHorizontal,
-                  size: 19,
-                  color: onPressed == null
-                      ? context.mutedForeground
-                      : colors.onSurface,
-                ),
-                if (count > 0)
-                  Positioned(
-                    right: 5,
-                    top: 5,
-                    child: Container(
-                      width: 14,
-                      height: 14,
-                      decoration: BoxDecoration(
-                        color: colors.primary,
-                        shape: BoxShape.circle,
-                      ),
-                      alignment: Alignment.center,
-                      child: Text(
-                        '$count',
-                        style: AppTypography.badge(
-                          colors.onPrimary,
-                        ).copyWith(fontSize: 9),
-                      ),
-                    ),
-                  ),
-              ],
-            ),
-          ),
-        ),
-      ),
+  Widget build(BuildContext context, WidgetRef ref) {
+    final catalogs =
+        ref.watch(catalogLanguagesProvider).valueOrNull ?? const [];
+    final codes = scope.codes;
+    return TcgScopeChip(
+      key: const ValueKey('store-tcg-button'),
+      isAll: codes == null,
+      selected: codes == null
+          ? catalogs
+          : [
+              for (final catalog in catalogs)
+                if (codes.contains(catalog.raw)) catalog,
+            ],
+      onPressed: onPressed,
     );
   }
 }

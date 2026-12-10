@@ -9,7 +9,7 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 import '../../../app/router/routes.dart';
-import '../../../core/network/pokepedia_api.dart';
+import '../../user/presentation/phone_verification.dart';
 import '../../../core/providers/auth_provider.dart';
 import '../../../core/providers/supabase_provider.dart';
 import '../../../core/theme/app_radius.dart';
@@ -22,7 +22,6 @@ import '../../../shared/widgets/user_avatar.dart';
 import '../../user/repository/models/profile_models.dart';
 import '../../user/usecase/user_notifier.dart';
 import '../../user/utils/delete_account_errors.dart';
-import '../../../core/errors/user_message.dart';
 
 /// Handles accepted by web's `handleSaveSocial` — plain usernames only.
 final _handleRe = RegExp(r'^[a-zA-Z0-9_.]{0,30}$');
@@ -462,7 +461,7 @@ class _SettingsPageState extends ConsumerState<SettingsPage> {
         // A verified number is changed by verifying another one, so the form
         // stays available either way — as it does on the web.
         const SizedBox(height: 14),
-        _PhoneVerifySection(verified: private.phoneVerified),
+        PhoneVerificationForm(verified: private.phoneVerified),
       ],
     );
   }
@@ -1190,153 +1189,6 @@ class _SaveButton extends StatelessWidget {
               )
             : Text(label),
       ),
-    );
-  }
-}
-
-/// Ports web's OTP box: type a number, receive a WhatsApp code, type it back.
-///
-/// Both halves go through `/api/otp/*` rather than Supabase — sending needs
-/// the server's Fazpass key and verifying finishes with a `service_role`
-/// RPC, so neither can run from the client.
-class _PhoneVerifySection extends ConsumerStatefulWidget {
-  const _PhoneVerifySection({required this.verified});
-
-  final bool verified;
-
-  @override
-  ConsumerState<_PhoneVerifySection> createState() =>
-      _PhoneVerifySectionState();
-}
-
-class _PhoneVerifySectionState extends ConsumerState<_PhoneVerifySection> {
-  final _phone = TextEditingController();
-  final _code = TextEditingController();
-
-  /// The number the server normalised and actually sent to — verifying has
-  /// to quote that, not whatever is still in the input.
-  String? _sentTo;
-  bool _busy = false;
-  String? _error;
-
-  @override
-  void dispose() {
-    _phone.dispose();
-    _code.dispose();
-    super.dispose();
-  }
-
-  Future<void> _run(Future<void> Function() action) async {
-    setState(() {
-      _busy = true;
-      _error = null;
-    });
-    try {
-      await action();
-    } on ApiException catch (e) {
-      // The route's own Indonesian message — rate limits, a taken number, a
-      // wrong code — is better than anything restated here.
-      if (mounted) setState(() => _error = userFacingError(e));
-    } finally {
-      if (mounted) setState(() => _busy = false);
-    }
-  }
-
-  Future<void> _send() => _run(() async {
-    final normalised = await ref
-        .read(phoneOtpRepositoryProvider)
-        .send(_phone.text);
-    if (!mounted) return;
-    setState(() => _sentTo = normalised);
-    _toast('Kode dikirim ke $normalised');
-  });
-
-  Future<void> _verify() => _run(() async {
-    await ref
-        .read(phoneOtpRepositoryProvider)
-        .verify(phone: _sentTo!, code: _code.text);
-    if (!mounted) return;
-    setState(() {
-      _sentTo = null;
-      _code.clear();
-    });
-    ref.invalidate(privateProfileProvider);
-    _toast('Nomor HP terverifikasi');
-  });
-
-  void _toast(String message) {
-    if (!mounted) return;
-    ScaffoldMessenger.of(context)
-      ..clearSnackBars()
-      ..showSnackBar(SnackBar(content: Text(message), persist: false));
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    final awaitingCode = _sentTo != null;
-
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        if (!awaitingCode) ...[
-          LabeledField(
-            label: widget.verified ? 'Ganti nomor HP' : 'Nomor HP',
-            child: TextField(
-              controller: _phone,
-              keyboardType: TextInputType.phone,
-              enabled: !_busy,
-              // The send button reads this controller, which does not rebuild
-              // on its own.
-              onChanged: (_) => setState(() {}),
-              decoration: const InputDecoration(
-                hintText: '08xxxxxxxxx',
-                isDense: true,
-              ),
-            ),
-          ),
-          const SizedBox(height: 10),
-          _SaveButton(
-            label: 'Kirim Kode OTP',
-            loading: _busy,
-            onPressed: _phone.text.trim().isEmpty ? null : _send,
-          ),
-        ] else ...[
-          LabeledField(
-            label: 'Kode OTP',
-            child: TextField(
-              controller: _code,
-              keyboardType: TextInputType.number,
-              enabled: !_busy,
-              maxLength: 6,
-              onChanged: (_) => setState(() {}),
-              decoration: const InputDecoration(
-                hintText: '6 digit',
-                counterText: '',
-                isDense: true,
-              ),
-            ),
-          ),
-          const SizedBox(height: 4),
-          Text(
-            'Kode dikirim lewat WhatsApp ke $_sentTo.',
-            style: AppTypography.caption(context.mutedForeground),
-          ),
-          const SizedBox(height: 10),
-          _SaveButton(
-            label: 'Verifikasi',
-            loading: _busy,
-            onPressed: _code.text.trim().length == 6 ? _verify : null,
-          ),
-          TextButton(
-            onPressed: _busy ? null : () => setState(() => _sentTo = null),
-            child: const Text('Ganti nomor'),
-          ),
-        ],
-        if (_error != null) ...[
-          const SizedBox(height: 8),
-          Text(_error!, style: AppTypography.bodySm(context.appColors.error)),
-        ],
-      ],
     );
   }
 }

@@ -4,6 +4,7 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 import '../../../core/providers/supabase_provider.dart';
 import 'models/my_reliability.dart';
 import 'models/seller_dashboard.dart';
+import 'models/seller_listing.dart';
 
 /// The seller's own store identity, for the "Lihat Toko" link.
 class SellerIdentity {
@@ -12,9 +13,8 @@ class SellerIdentity {
   final String? username;
   final String? storeSlug;
 
-  /// `seller_profiles.is_active` — false while the store is set up or on
-  /// vacation, which is what tells the dashboard to show the setup banner
-  /// rather than pretending the store is live.
+  /// `seller_profiles.is_active`, derived by the database from the pickup
+  /// address, coordinates and accepted couriers. Vacation is a separate state.
   final bool isActive;
 
   /// Ports the page's `storeHref`: the store slug when there is one, else
@@ -104,25 +104,50 @@ class SellerRepository {
     final userId = _client.auth.currentUser?.id;
     if (userId == null) return false;
 
-    final results = await Future.wait<Object?>([
-      _client
-          .from('seller_profiles')
-          .select('is_active, items_sold_count')
-          .eq('user_id', userId)
-          .maybeSingle(),
-      // Every bucket, drafts included, as web's `listingCounts` sums them.
-      _client.rpc('get_seller_listing_tab_counts'),
-    ]);
-    final seller = results[0] as Map<String, dynamic>?;
-    final counts = results[1];
+    final seller = await _client
+        .from('seller_profiles')
+        .select('is_active, items_sold_count')
+        .eq('user_id', userId)
+        .maybeSingle();
+    final sellerActive = seller?['is_active'] as bool? ?? false;
+    final itemsSold = (seller?['items_sold_count'] as num?)?.toInt() ?? 0;
+    // Most people opening Jual already have a store, and the profile row
+    // says so on its own: the listing counts are a second request that can
+    // fail, and they only matter for someone with neither.
+    if (sellerActive || itemsSold > 0) return true;
 
-    return !isBrandNewSeller(
-      sellerActive: seller?['is_active'] as bool? ?? false,
-      listingTotal: counts is Map
-          ? counts.values.whereType<num>().fold(0, (sum, n) => sum + n.toInt())
-          : 0,
-      itemsSold: (seller?['items_sold_count'] as num?)?.toInt() ?? 0,
+    // Every bucket, drafts included, as web's `listingCounts` sums them.
+    final counts = await _client.rpc(
+      'get_seller_listing_tab_counts',
+      params: {'p_include_custom': true},
     );
+    return !isBrandNewSeller(
+      sellerActive: sellerActive,
+      listingTotal: parseSellerTabCounts(
+        counts,
+      ).values.fold(0, (sum, n) => sum + n),
+      itemsSold: itemsSold,
+    );
+  }
+
+  /// Fires each time the client refreshes its access token, which it also
+  /// does when the app comes back to the foreground.
+  Stream<void> get tokenRefreshes => _client.auth.onAuthStateChange.where(
+    (state) => state.event == AuthChangeEvent.tokenRefreshed,
+  );
+
+  /// Refreshes the session when its access token has run out.
+  ///
+  /// The app answers "signed in" from the stored session at launch, before
+  /// the client has refreshed a token that expired while it was closed, so
+  /// the first reads can go out with a stale token. Best effort: a failed
+  /// refresh leaves the next attempt to fail on its own terms.
+  Future<void> refreshExpiredSession() async {
+    final session = _client.auth.currentSession;
+    if (session == null || !session.isExpired) return;
+    try {
+      await _client.auth.refreshSession();
+    } catch (_) {}
   }
 }
 

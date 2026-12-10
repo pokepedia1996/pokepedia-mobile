@@ -53,6 +53,7 @@ class SellerListingsRepository {
         'p_sort_col': sort.col.rpcValue,
         'p_sort_dir': sort.rpcDirection,
         'p_with_offers': withOffers,
+        'p_include_custom': true,
       },
     );
     if (result is! Map<String, dynamic>) {
@@ -68,7 +69,10 @@ class SellerListingsRepository {
   Future<Map<SellerListingBucket, int>> fetchTabCounts() async {
     if (_client.auth.currentUser == null) return parseSellerTabCounts(null);
     return parseSellerTabCounts(
-      await _client.rpc('get_seller_listing_tab_counts'),
+      await _client.rpc(
+        'get_seller_listing_tab_counts',
+        params: {'p_include_custom': true},
+      ),
     );
   }
 

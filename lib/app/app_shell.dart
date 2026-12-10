@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import '../core/catalog/tcg_preference.dart';
 import 'router/routes.dart';
 import '../features/account/usecase/account_nav_indicator.dart';
 import '../shared/widgets/app_bottom_nav.dart';
@@ -95,6 +96,9 @@ class _AppShellState extends ConsumerState<AppShell> {
     final showsNav = AppShell._showsNav(widget.state.uri.path);
     final navigationShell = widget.navigationShell;
     final accountDot = ref.watch(accountNavIndicatorProvider);
+    // Read the TCG preference at launch, so Market's first open doesn't wait
+    // on it.
+    ref.listen(catalogScopeProvider, (_, __) {});
 
     return Scaffold(
       body: NotificationListener<ScrollNotification>(

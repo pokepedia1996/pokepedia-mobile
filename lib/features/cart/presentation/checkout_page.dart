@@ -1,3 +1,4 @@
+import '../../user/presentation/phone_verification.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -81,6 +82,24 @@ Route<void> dealCheckoutRoute(
 );
 
 class _CheckoutPageState extends ConsumerState<CheckoutPage> {
+  Future<void> _verifyPhone() async {
+    if (await showPhoneVerification(context, ref) && mounted) {
+      try {
+        await ref.read(checkoutProvider.notifier).refreshPhoneVerification();
+      } on ApiException catch (e) {
+        if (mounted) _toast(userFacingError(e));
+      }
+    }
+  }
+
+  Future<void> _refreshPhone() async {
+    try {
+      await ref.read(checkoutProvider.notifier).refreshPhoneVerification();
+    } on ApiException catch (e) {
+      if (mounted) _toast(userFacingError(e));
+    }
+  }
+
   /// Falls back to the primary address until the buyer picks another, then
   /// pushes it into the notifier so shipping is quoted against it.
   AddressModel? _syncAddress(List<AddressModel> addresses) {
@@ -88,10 +107,25 @@ class _CheckoutPageState extends ConsumerState<CheckoutPage> {
     final chosen = state.address;
     if (chosen != null) {
       for (final address in addresses) {
-        if (address.id == chosen.id) return address;
+        if (address.id == chosen.id) {
+          if (!identical(address, chosen)) {
+            Future.microtask(() {
+              if (mounted)
+                ref.read(checkoutProvider.notifier).selectAddress(address);
+            });
+          }
+          return address;
+        }
       }
     }
-    if (addresses.isEmpty) return null;
+    if (addresses.isEmpty) {
+      if (chosen != null && ref.read(addressesProvider).hasValue) {
+        Future.microtask(() {
+          if (mounted) ref.read(checkoutProvider.notifier).selectAddress(null);
+        });
+      }
+      return null;
+    }
     final fallback = addresses.firstWhere(
       (a) => a.isPrimary,
       orElse: () => addresses.first,
@@ -360,6 +394,11 @@ class _CheckoutPageState extends ConsumerState<CheckoutPage> {
       await _offerPendingInvoice(e);
     } on ApiException catch (e) {
       if (!mounted) return;
+      if (e.code == 'phone_not_verified') {
+        ref.read(checkoutProvider.notifier).markPhoneUnverified();
+        await _verifyPhone();
+        return;
+      }
       // The server released the cart (coupon and Koin returned), so a retry
       // is all it takes — against a fresh balance, since a stale one is the
       // likely reason Koin failed.
@@ -590,6 +629,7 @@ class _CheckoutPageState extends ConsumerState<CheckoutPage> {
                   OrderSummary(
                     itemsSubtotal: notifier.itemsSubtotal,
                     shippingTotal: notifier.shippingTotal,
+                    shippingReady: notifier.shippingReady,
                     insuranceTotal: notifier.insuranceTotal,
                     totals: totals,
                     coupons: notifier.coupons,
@@ -604,6 +644,16 @@ class _CheckoutPageState extends ConsumerState<CheckoutPage> {
                     onCheckout: _pay,
                   ),
 
+                  if (state.phoneVerified == null && !state.contextLoading)
+                    TextButton(
+                      onPressed: _refreshPhone,
+                      child: const Text('Periksa ulang nomor HP'),
+                    ),
+                  if (state.phoneVerified == false)
+                    TextButton(
+                      onPressed: _verifyPhone,
+                      child: const Text('Verifikasi nomor HP'),
+                    ),
                   if (blockedReason != null) ...[
                     const SizedBox(height: 8),
                     Text(

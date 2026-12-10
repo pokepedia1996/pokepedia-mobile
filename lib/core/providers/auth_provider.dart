@@ -15,6 +15,7 @@ import '../../app/router/app_router.dart';
 import '../../app/router/routes.dart';
 import '../network/pokepedia_api.dart';
 import '../utils/image_url.dart';
+import '../../features/notifications/usecase/remote_push_notifier.dart';
 import '../../features/onboarding/usecase/intro_flag.dart';
 import 'device_fingerprint.dart';
 import 'supabase_provider.dart';
@@ -617,6 +618,10 @@ class AuthNotifier extends AsyncNotifier<AppUser?> {
   }
 
   Future<void> signOut() async {
+    // Before the session goes: taking the phone off the account is a call
+    // that needs it, and the next person on this phone must not get this
+    // account's notifications.
+    await ref.read(remotePushRegistrationProvider.notifier).forgetDevice();
     await ref.read(supabaseClientProvider).auth.signOut().timeout(_authTimeout);
     // The primary collection id is memoised per user for the life of the
     // process; without this the next account signed in on the same device

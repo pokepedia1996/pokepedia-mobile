@@ -49,6 +49,8 @@ class AddressRepository {
     required String fullAddress,
     String? postalCode,
     String? notes,
+    double? latitude,
+    double? longitude,
     bool makePrimary = false,
   }) async {
     final userId = _client.auth.currentUser?.id;
@@ -78,13 +80,16 @@ class AddressRepository {
             'postal_code': postalCode,
             'full_address': fullAddress,
             'notes': notes,
+            'latitude': latitude,
+            'longitude': longitude,
             'is_primary': isFirst,
           })
           .select('id')
           .single();
 
       if (makePrimary && !isFirst) {
-        await setPrimary((inserted['id'] as num).toInt());
+        final error = await setPrimary((inserted['id'] as num).toInt());
+        if (error != null) return error;
       }
       return null;
     } on PostgrestException catch (e) {
@@ -94,6 +99,7 @@ class AddressRepository {
 
   Future<String?> updateAddress({
     required int id,
+    bool clearCoordinates = false,
     required String label,
     required String contactName,
     required String contactPhone,
@@ -103,11 +109,13 @@ class AddressRepository {
     required String fullAddress,
     String? postalCode,
     String? notes,
+    double? latitude,
+    double? longitude,
   }) async {
     final userId = _client.auth.currentUser?.id;
     if (userId == null) return 'Masuk dulu untuk mengubah alamat.';
     try {
-      await _client
+      final updated = await _client
           .from('user_addresses')
           .update({
             'label': label,
@@ -122,10 +130,20 @@ class AddressRepository {
             'postal_code': postalCode,
             'full_address': fullAddress,
             'notes': notes,
+            if (latitude != null && longitude != null) 'latitude': latitude,
+            if (latitude != null && longitude != null) 'longitude': longitude,
+            if (clearCoordinates && (latitude == null || longitude == null))
+              'latitude': null,
+            if (clearCoordinates && (latitude == null || longitude == null))
+              'longitude': null,
             'updated_at': DateTime.now().toUtc().toIso8601String(),
           })
           .eq('id', id)
-          .eq('user_id', userId);
+          .eq('user_id', userId)
+          .select('id');
+      if (updated.isEmpty) {
+        return 'Alamat tidak ditemukan atau tidak dapat diubah.';
+      }
       return null;
     } on PostgrestException catch (e) {
       return _messageFor(e);

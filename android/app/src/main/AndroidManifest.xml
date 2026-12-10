@@ -58,6 +58,15 @@
                     android:host="www.pokepedia.id"
                     android:pathPrefix="/r/"/>
             </intent-filter>
+            <!-- Keep the canonical Toplo domain separate from legacy hosts:
+                 a redirecting legacy association must not break verification. -->
+            <intent-filter android:autoVerify="true">
+                <action android:name="android.intent.action.VIEW"/>
+                <category android:name="android.intent.category.DEFAULT"/>
+                <category android:name="android.intent.category.BROWSABLE"/>
+                <data android:scheme="https" android:host="www.toplo.id" android:pathPrefix="/auth/confirm"/>
+                <data android:scheme="https" android:host="www.toplo.id" android:pathPrefix="/r/"/>
+            </intent-filter>
         </activity>
         <!-- Hands the share image to Instagram / WhatsApp directly (see
              MainActivity). Its own authority, so it never collides with
@@ -71,6 +80,12 @@
                 android:name="android.support.FILE_PROVIDER_PATHS"
                 android:resource="@xml/social_share_paths"/>
         </provider>
+        <!-- Push from the server (FCM) lands in the channel LocalPush
+             creates for account activity, so one switch silences both.
+             FCM names it on every message; this is for one that doesn't. -->
+        <meta-data
+            android:name="com.google.firebase.messaging.default_notification_channel_id"
+            android:value="account_activity"/>
         <!-- Don't delete the meta-data below.
              This is used by the Flutter tool to generate GeneratedPluginRegistrant.java -->
         <meta-data android:name="flutterEmbedding" android:value="2"/>

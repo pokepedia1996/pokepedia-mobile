@@ -1,3 +1,4 @@
+import '../../../cart/presentation/verified_cart_action.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -19,7 +20,6 @@ import '../../../../shared/widgets/quantity_selector.dart';
 import '../../../../shared/widgets/seller_rating_badge.dart';
 import '../../../../shared/widgets/seller_avatar.dart';
 import '../../../cart/repository/cart_repository.dart';
-import '../../../cart/usecase/cart_notifier.dart';
 import '../../../chat/repository/models/chat_models.dart';
 import '../../../chat/usecase/chat_notifier.dart';
 import '../../../proposals/presentation/widgets/make_offer_sheet.dart';
@@ -305,8 +305,12 @@ class _ListingRowState extends ConsumerState<_ListingRow> {
     final messenger = ScaffoldMessenger.of(context);
     setState(() => _adding = true);
     try {
-      await ref.read(cartProvider.notifier).add(widget.listing.id, _qty);
+      await addToCartWithVerification(context, ref, widget.listing.id, _qty);
     } on CartException catch (e) {
+      if (e.code == 'phone_verification_cancelled') {
+        if (mounted) setState(() => _adding = false);
+        return;
+      }
       if (!mounted) return;
       setState(() => _adding = false);
       messenger.clearSnackBars();

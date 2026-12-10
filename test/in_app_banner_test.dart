@@ -76,6 +76,29 @@ void main() {
       );
     });
 
+    test('behind, with server push reaching the phone, the push says it', () {
+      // The OS is showing FCM's notification already; a second would double.
+      expect(
+        deliveryFor(
+          _n(),
+          foreground: false,
+          currentLocation: '/',
+          remotePush: true,
+        ),
+        NotificationDelivery.none,
+      );
+      // In front, push stays quiet (no OS banner over the app): ours shows.
+      expect(
+        deliveryFor(
+          _n(),
+          foreground: true,
+          currentLocation: '/',
+          remotePush: true,
+        ),
+        NotificationDelivery.banner,
+      );
+    });
+
     test('a message for the open conversation shows nothing', () {
       final chat = _n(
         type: NotificationType.chatMessage,

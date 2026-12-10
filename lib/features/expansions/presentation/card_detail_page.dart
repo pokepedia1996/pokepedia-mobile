@@ -132,9 +132,10 @@ class _CardDetailPageState extends ConsumerState<CardDetailPage> {
                 // the singles as on web. Takes its own gap; nothing when
                 // there are none.
                 CardCustomListingsSection(cardId: card.id),
-                SalesHistorySection(cardId: card.id),
-                const SizedBox(height: 16),
+                // The price trend first, then the sales behind it.
                 MarketActivitySection(cardId: card.id),
+                const SizedBox(height: 16),
+                SalesHistorySection(cardId: card.id),
                 const SizedBox(height: 16),
                 OrderBookWidget(card: card),
 

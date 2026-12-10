@@ -73,7 +73,7 @@ class CheckoutState {
     this.paymentOptions = PaymentOptions.xenditDefault,
     this.paymentTouched = false,
     this.sellerOrigins = const {},
-    this.phoneVerified = true,
+    this.phoneVerified,
     this.contextLoading = true,
     this.contextError,
     this.submitting = false,
@@ -126,7 +126,7 @@ class CheckoutState {
 
   /// The server rejects an unverified buyer, so the button is gated locally
   /// rather than letting the submit come back 403.
-  final bool phoneVerified;
+  final bool? phoneVerified;
 
   final bool contextLoading;
 
@@ -173,9 +173,11 @@ class CheckoutState {
     bool clearCouponNotice = false,
     bool clearChannel = false,
     bool clearContextError = false,
+    bool clearAddress = false,
+    bool clearPhoneVerification = false,
   }) {
     return CheckoutState(
-      address: address ?? this.address,
+      address: clearAddress ? null : address ?? this.address,
       shippingBySeller: shippingBySeller ?? this.shippingBySeller,
       insuranceBySeller: insuranceBySeller ?? this.insuranceBySeller,
       couponCatalog: couponCatalog ?? this.couponCatalog,
@@ -197,7 +199,9 @@ class CheckoutState {
       paymentOptions: paymentOptions ?? this.paymentOptions,
       paymentTouched: paymentTouched ?? this.paymentTouched,
       sellerOrigins: sellerOrigins ?? this.sellerOrigins,
-      phoneVerified: phoneVerified ?? this.phoneVerified,
+      phoneVerified: clearPhoneVerification
+          ? null
+          : phoneVerified ?? this.phoneVerified,
       contextLoading: contextLoading ?? this.contextLoading,
       contextError: clearContextError
           ? null
@@ -283,6 +287,8 @@ class CheckoutNotifier extends AutoDisposeNotifier<CheckoutState> {
   /// a provider from a ProviderContainer that was already disposed". Every
   /// continuation checks this before touching `ref` or `state`.
   bool _disposed = false;
+  int _rateGeneration = 0;
+  int _contextGeneration = 0;
 
   List<String> _dealIds = const [];
   bool _withCartSelection = false;
@@ -329,9 +335,42 @@ class CheckoutNotifier extends AutoDisposeNotifier<CheckoutState> {
       ) +
       _dealSubtotalForSeller(sellerId);
 
-  Future<void> loadContext() async {
+  void markPhoneUnverified() {
+    state = state.copyWith(phoneVerified: false);
+  }
+
+  Future<void>? _phoneVerificationRequest;
+
+  Future<void> refreshPhoneVerification() =>
+      _phoneVerificationRequest ??= _refreshPhoneVerification().whenComplete(
+        () => _phoneVerificationRequest = null,
+      );
+
+  Future<void> _refreshPhoneVerification() async {
+    await _contextRequest;
     if (_disposed) return;
-    state = state.copyWith(contextLoading: true, clearContextError: true);
+    state = state.copyWith(clearPhoneVerification: true);
+    final context = await ref.read(checkoutGatewayProvider).fetchContext();
+    if (!_disposed) {
+      state = state.copyWith(phoneVerified: context.phoneVerified);
+    }
+  }
+
+  Future<void>? _contextRequest;
+
+  Future<void> loadContext() => _contextRequest ??= _loadContext().whenComplete(
+    () => _contextRequest = null,
+  );
+
+  Future<void> _loadContext() async {
+    if (_disposed) return;
+    final generation = ++_contextGeneration;
+    ++_rateGeneration;
+    state = state.copyWith(
+      contextLoading: true,
+      clearContextError: true,
+      shippingBySeller: {},
+    );
     final gateway = ref.read(checkoutGatewayProvider);
     try {
       // Both before the first quote: an origin is as necessary to price a
@@ -341,7 +380,7 @@ class CheckoutNotifier extends AutoDisposeNotifier<CheckoutState> {
         gateway.fetchSellerOrigins(),
         if (_dealIds.isNotEmpty) gateway.fetchDeals(externalIds: _dealIds),
       ]);
-      if (_disposed) return;
+      if (_disposed || generation != _contextGeneration) return;
       state = state.copyWith(
         contextLoading: false,
         phoneVerified: (results[0] as CheckoutContext).phoneVerified,
@@ -350,7 +389,7 @@ class CheckoutNotifier extends AutoDisposeNotifier<CheckoutState> {
       );
       await _refreshAllRates();
     } on ApiException catch (e) {
-      if (_disposed) return;
+      if (_disposed || generation != _contextGeneration) return;
       // Leaves `phoneVerified` alone: without the server we can't tell, and
       // blocking the buyer on an unknown is worse than letting the handoff
       // surface the real reason.
@@ -362,9 +401,15 @@ class CheckoutNotifier extends AutoDisposeNotifier<CheckoutState> {
   /// quotes, not one per tap.
   Timer? _rateDebounce;
 
-  void selectAddress(AddressModel address) {
-    if (state.address?.id == address.id) return;
-    state = state.copyWith(address: address);
+  void selectAddress(AddressModel? address) {
+    if (_disposed || identical(state.address, address)) return;
+    ++_rateGeneration;
+    state = state.copyWith(
+      address: address,
+      clearAddress: address == null,
+      shippingBySeller: {},
+      insuranceBySeller: {},
+    );
 
     // A different destination invalidates every quote — but each seller is a
     // separate call, and `/api/shipping/rates` is budgeted at 30/60s because
@@ -377,6 +422,7 @@ class CheckoutNotifier extends AutoDisposeNotifier<CheckoutState> {
   /// Ports `fetchRatesForSeller`.
   Future<void> fetchRatesForSeller(String sellerId) async {
     if (_disposed) return;
+    final generation = _rateGeneration;
     final destination = state.address;
     if (destination == null) return;
 
@@ -389,8 +435,10 @@ class CheckoutNotifier extends AutoDisposeNotifier<CheckoutState> {
       // missing round trip.
       try {
         origins = await ref.read(checkoutGatewayProvider).fetchSellerOrigins();
+        if (_disposed || generation != _rateGeneration) return;
         state = state.copyWith(sellerOrigins: origins);
       } on ApiException catch (e) {
+        if (_disposed || generation != _rateGeneration) return;
         _setShipping(sellerId, SellerShipping(error: userFacingError(e)));
         return;
       }
@@ -431,6 +479,10 @@ class CheckoutNotifier extends AutoDisposeNotifier<CheckoutState> {
           .read(checkoutGatewayProvider)
           .fetchRateQuote(
             originCityId: originCityId,
+            addressSlug: destination.slug,
+            sellerId: sellerId,
+            destinationPostalCode: destination.postalCode,
+            destinationDistrict: destination.district,
             destinationCityId: destination.cityId,
             quantity: quantity < 1 ? 1 : quantity,
             itemValue: subtotal,
@@ -442,6 +494,7 @@ class CheckoutNotifier extends AutoDisposeNotifier<CheckoutState> {
             acceptedCourierServices:
                 origin?.acceptedCourierServices ?? const [],
           );
+      if (_disposed || generation != _rateGeneration) return;
       final options = quote.services;
 
       // Instant couriers need a map pinpoint on the destination; without one
@@ -464,6 +517,7 @@ class CheckoutNotifier extends AutoDisposeNotifier<CheckoutState> {
       _syncMandatoryInsurance(sellerId);
       _scheduleCouponCatalog();
     } on ApiException catch (e) {
+      if (_disposed || generation != _rateGeneration) return;
       _setShipping(sellerId, SellerShipping(error: userFacingError(e)));
     }
   }
@@ -776,6 +830,16 @@ class CheckoutNotifier extends AutoDisposeNotifier<CheckoutState> {
       _items.fold(0, (sum, item) => sum + item.subtotal) +
       state.deals.fold(0, (sum, deal) => sum + deal.subtotal);
 
+  bool get shippingReady =>
+      state.address != null &&
+      !state.contextLoading &&
+      sellerIds.isNotEmpty &&
+      sellerIds.every(
+        (id) =>
+            state.shippingBySeller[id]?.selected != null &&
+            state.shippingBySeller[id]?.loading == false,
+      );
+
   int get shippingTotal => state.shippingBySeller.values.fold(
     0,
     (sum, shipping) => sum + (shipping.selected?.cost ?? 0),
@@ -836,7 +900,12 @@ class CheckoutNotifier extends AutoDisposeNotifier<CheckoutState> {
     }
     if (_items.isEmpty && state.deals.isEmpty) return 'Keranjang kosong.';
     if (state.address == null) return 'Pilih alamat pengiriman dulu.';
-    if (!state.phoneVerified) {
+    if (state.phoneVerified == null) {
+      return state.contextError == null
+          ? 'Memeriksa verifikasi nomor HP...'
+          : 'Gagal memeriksa nomor HP. Coba lagi.';
+    }
+    if (state.phoneVerified == false) {
       return 'Verifikasi nomor HP dulu di pengaturan akun.';
     }
     if (state.paymentMethod == PaymentMethod.xendit &&
