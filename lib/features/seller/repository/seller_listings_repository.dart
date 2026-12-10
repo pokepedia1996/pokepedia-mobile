@@ -53,6 +53,7 @@ class SellerListingsRepository {
         'p_sort_col': sort.col.rpcValue,
         'p_sort_dir': sort.rpcDirection,
         'p_with_offers': withOffers,
+        'p_include_custom': true,
       },
     );
     if (result is! Map<String, dynamic>) {
