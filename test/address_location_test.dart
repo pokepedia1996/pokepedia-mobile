@@ -19,71 +19,81 @@ class _Addresses implements AddressRepository {
 }
 
 void main() {
-  testWidgets(
-    'confirmed location autofills regions and saves coordinates without changing contacts',
-    (tester) async {
-      await tester.binding.setSurfaceSize(const Size(500, 1000));
-      addTearDown(() => tester.binding.setSurfaceSize(null));
-      final repository = _Addresses();
-      final catalog = await tester.runAsync(AreaCatalog.load);
-      await tester.pumpWidget(
-        ProviderScope(
-          overrides: [
-            addressRepositoryProvider.overrideWithValue(repository),
-            areaCatalogProvider.overrideWith((ref) async => catalog!),
-            addressMapPickerProvider.overrideWithValue((
-              context, {
-              initialLatitude,
-              initialLongitude,
-              startAtCurrentLocation = false,
-            }) async {
-              expect(startAtCurrentLocation, true);
-              return const PickedLocation(
-                latitude: -7.25,
-                longitude: 112.65,
-                result: GeocodeResult(
-                  province: 'Jawa Timur',
-                  city: 'Kota Surabaya',
-                  district: 'Sambikerep',
-                  postalCode: '60218',
-                  street: 'Jl. Contoh 12',
-                ),
-              );
-            }),
-          ],
-          child: MaterialApp(
-            home: Scaffold(
-              body: Builder(
-                builder: (context) => TextButton(
-                  onPressed: () => showAddressFormSheet(context),
-                  child: const Text('Add'),
-                ),
+  testWidgets('pin fills regions only, and the typed street keeps the pin', (
+    tester,
+  ) async {
+    await tester.binding.setSurfaceSize(const Size(500, 1000));
+    addTearDown(() => tester.binding.setSurfaceSize(null));
+    final repository = _Addresses();
+    final catalog = await tester.runAsync(AreaCatalog.load);
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [
+          addressRepositoryProvider.overrideWithValue(repository),
+          areaCatalogProvider.overrideWith((ref) async => catalog!),
+          addressMapPickerProvider.overrideWithValue((
+            context, {
+            initialLatitude,
+            initialLongitude,
+            startAtCurrentLocation = false,
+          }) async {
+            expect(startAtCurrentLocation, true);
+            return const PickedLocation(
+              latitude: -7.25,
+              longitude: 112.65,
+              result: GeocodeResult(
+                province: 'Jawa Timur',
+                city: 'Kota Surabaya',
+                district: 'Sambikerep',
+                postalCode: '60218',
+                street: 'Jl. Contoh 12',
+              ),
+            );
+          }),
+        ],
+        child: MaterialApp(
+          home: Scaffold(
+            body: Builder(
+              builder: (context) => TextButton(
+                onPressed: () => showAddressFormSheet(context),
+                child: const Text('Add'),
               ),
             ),
           ),
         ),
-      );
-      await tester.tap(find.text('Add'));
-      await tester.pumpAndSettle();
-      await tester.enterText(find.byType(TextField).at(0), 'Rumah');
-      await tester.enterText(find.byType(TextField).at(1), 'Buyer');
-      await tester.enterText(find.byType(TextField).at(2), '081234567890');
-      await tester.ensureVisible(find.text('Pakai lokasiku'));
-      await tester.tap(find.text('Pakai lokasiku'));
-      await tester.pumpAndSettle();
-      expect(find.text('Kota Surabaya'), findsOneWidget);
-      expect(find.text('Sambikerep'), findsOneWidget);
-      expect(find.text('Jl. Contoh 12'), findsOneWidget);
-      expect(find.text('Buyer'), findsOneWidget);
-      await tester.ensureVisible(find.text('Simpan Alamat'));
-      await tester.tap(find.text('Simpan Alamat'));
-      await tester.pumpAndSettle();
-      expect(repository.saved?.memberName, #createAddress);
-      expect(repository.saved?.namedArguments[#latitude], -7.25);
-      expect(repository.saved?.namedArguments[#longitude], 112.65);
-      expect(repository.saved?.namedArguments[#contactName], 'Buyer');
-    },
-  );
+      ),
+    );
+    await tester.tap(find.text('Add'));
+    await tester.pumpAndSettle();
+    await tester.enterText(find.byType(TextField).at(0), 'Rumah');
+    await tester.enterText(find.byType(TextField).at(1), 'Buyer');
+    await tester.enterText(find.byType(TextField).at(2), '081234567890');
+    await tester.ensureVisible(find.text('Pakai lokasiku'));
+    await tester.tap(find.text('Pakai lokasiku'));
+    await tester.pumpAndSettle();
+    expect(find.text('Kota Surabaya'), findsOneWidget);
+    expect(find.text('Sambikerep'), findsOneWidget);
+    expect(find.text('Jl. Contoh 12'), findsNothing);
+    expect(find.text('Buyer'), findsOneWidget);
+    final street = find.widgetWithText(
+      TextField,
+      'Nama jalan, nomor rumah, RT/RW, patokan',
+    );
+    await tester.ensureVisible(street);
+    await tester.enterText(street, 'Jl. Melati No. 8');
+    await tester.ensureVisible(find.text('Pakai lokasiku'));
+    await tester.tap(find.text('Pakai lokasiku'));
+    await tester.pumpAndSettle();
+    expect(find.text('Jl. Melati No. 8'), findsOneWidget);
+    await tester.ensureVisible(find.text('Simpan Alamat'));
+    await tester.tap(find.text('Simpan Alamat'));
+    await tester.pumpAndSettle();
+    expect(repository.saved?.memberName, #createAddress);
+    expect(repository.saved?.namedArguments[#latitude], -7.25);
+    expect(repository.saved?.namedArguments[#longitude], 112.65);
+    expect(repository.saved?.namedArguments[#contactName], 'Buyer');
+    expect(repository.saved?.namedArguments[#fullAddress], 'Jl. Melati No. 8');
+  });
 
   testWidgets('default map center cannot be confirmed as an address', (
     tester,

@@ -283,6 +283,18 @@ Future<void> _tap(WidgetTester tester, String text) async {
 Future<void> _pickupAtIjen(WidgetTester tester) async {
   expect(find.text('Kartu dijemput'), findsOneWidget);
   await _tap(tester, 'Pakai lokasiku');
+  await _typeStreet(tester, 'Jl. Ijen No. 25');
+}
+
+Future<void> _typeStreet(WidgetTester tester, String street) async {
+  await tester.tap(find.text('Ubah').first);
+  await tester.pumpAndSettle();
+  await tester.enterText(
+    find.widgetWithText(TextField, 'Alamat lengkap'),
+    street,
+  );
+  await tester.pumpAndSettle();
+  await _tap(tester, 'Pakai alamat ini');
 }
 
 void main() {
@@ -515,7 +527,7 @@ void main() {
       expect(find.text('Kenalin'), findsOneWidget);
     });
 
-    testWidgets('the pickup point reads its address from the pin', (
+    testWidgets('the pin reads the area, the seller types the street', (
       tester,
     ) async {
       await _openFlow(tester, phoneVerified: true);
@@ -526,7 +538,11 @@ void main() {
           tester.widget(find.widgetWithText(FilledButton, 'Simpan alamat'));
       expect(save().onPressed, isNull);
 
-      await _pickupAtIjen(tester);
+      await _tap(tester, 'Pakai lokasiku');
+      expect(find.text('Isi jalan & nomor lewat Ubah'), findsOneWidget);
+      expect(save().onPressed, isNull);
+
+      await _typeStreet(tester, 'Jl. Ijen No. 25');
       expect(find.text('Jl. Ijen No. 25'), findsOneWidget);
       expect(
         find.text('Klojen, Kota Malang, Jawa Timur 65112'),

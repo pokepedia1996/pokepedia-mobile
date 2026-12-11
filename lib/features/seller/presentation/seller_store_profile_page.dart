@@ -801,9 +801,6 @@ class _PickupSectionState extends ConsumerState<_PickupSection>
       if (result.postalCode != null && _postal.text.trim().isEmpty) {
         _postal.text = result.postalCode!;
       }
-      if (result.displayName != null && _address.text.trim().isEmpty) {
-        _address.text = result.displayName!;
-      }
     });
   }
 

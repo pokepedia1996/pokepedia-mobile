@@ -173,16 +173,8 @@ class _PickupStepState extends ConsumerState<PickupStep>
           ..city = area.city
           ..district = area.district;
       }
-      _draft
-        ..postalCode = result.postalCode ?? ''
-        ..street = result.street ?? _firstPart(result.displayName) ?? '';
+      _draft.postalCode = result.postalCode ?? '';
     });
-  }
-
-  /// "Jalan Ijen, Klojen, Malang, …" → "Jalan Ijen".
-  static String? _firstPart(String? displayName) {
-    final first = displayName?.split(',').first.trim();
-    return first == null || first.isEmpty ? null : first;
   }
 
   /// A search is on its way: typing has paused, or is about to. The
@@ -633,6 +625,8 @@ class _PickupStepState extends ConsumerState<PickupStep>
                           ? 'Mencari alamat...'
                           : hasStreet
                           ? draft.street
+                          : _placed
+                          ? 'Isi jalan & nomor lewat Ubah'
                           : 'Geser peta ke titik jemput',
                       style: setupText(18, palette.ink, FontWeight.w800),
                     ),

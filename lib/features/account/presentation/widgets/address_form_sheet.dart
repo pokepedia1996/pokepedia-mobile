@@ -97,11 +97,12 @@ class _AddressFormSheetState extends ConsumerState<_AddressFormSheet> {
         _province = areas.province;
         _city = areas.city;
         _district = areas.district;
-        _fullAddress.text = result.street ?? result.displayName ?? '';
         final postal = result.postalCode ?? '';
         _postalCode.text = RegExp(r'^\d{5}$').hasMatch(postal) ? postal : '';
-        _error = areas.district == null || _fullAddress.text.isEmpty
-            ? 'Lengkapi wilayah dan alamat yang belum terbaca dari peta.'
+        _error = areas.district == null
+            ? 'Lengkapi wilayah yang belum terbaca dari peta.'
+            : _fullAddress.text.trim().isEmpty
+            ? 'Tulis nama jalan dan nomor rumah di Alamat lengkap.'
             : null;
       });
     } catch (_) {
@@ -196,8 +197,7 @@ class _AddressFormSheetState extends ConsumerState<_AddressFormSheet> {
             clearCoordinates:
                 _pinCleared ||
                 widget.address!.cityId != city.code ||
-                widget.address!.districtId != district.code ||
-                widget.address!.fullAddress != _fullAddress.text.trim(),
+                widget.address!.districtId != district.code,
             latitude: _latitude,
             longitude: _longitude,
             label: _label.text.trim(),
@@ -394,7 +394,6 @@ class _AddressFormSheetState extends ConsumerState<_AddressFormSheet> {
               isRequired: true,
               child: TextField(
                 controller: _fullAddress,
-                onChanged: (_) => _clearPin(),
                 maxLines: 3,
                 maxLength: 500,
                 decoration: const InputDecoration(
