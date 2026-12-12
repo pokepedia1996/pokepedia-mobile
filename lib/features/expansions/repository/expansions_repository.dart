@@ -1,5 +1,6 @@
 import 'package:supabase_flutter/supabase_flutter.dart';
 
+import '../../../core/network/pricing_api.dart';
 import '../../../shared/models/card_condition.dart';
 import '../../../shared/models/card_model.dart';
 import '../../../shared/models/listing_model.dart';
@@ -66,9 +67,14 @@ ListingModel cardListingFromRow(
 /// `fetchPacks`/`fetchPacksGroupedBySeries`/`fetchCardsByPack` in
 /// `pokepedia-web/lib/data/client.ts`.
 class ExpansionsRepository {
-  ExpansionsRepository(this._client);
+  ExpansionsRepository(SupabaseClient client, {PricingApi? pricing})
+    : _client = client,
+      _pricing = pricing ?? pricingApiFor(client);
 
   final SupabaseClient _client;
+
+  /// Every price read goes through the web server, not the pricing RPCs.
+  final PricingApi _pricing;
 
   Future<List<PackModel>> fetchPacks({String language = 'id'}) async {
     final rows = await _client
@@ -560,31 +566,20 @@ class ExpansionsRepository {
     String? variantKey,
     int? days,
   }) async {
-    final rows = await _client.rpc(
-      'get_market_price_series',
-      params: {
-        'p_card_id': cardId,
-        'p_variant_key': variantKey,
-        'p_days': days,
-      },
+    final rows = await _pricing.series(
+      cardId,
+      variantKey: variantKey,
+      days: days,
     );
-    return (rows as List)
-        .map((r) => MarketPricePoint.fromRow(r as Map<String, dynamic>))
-        .toList();
+    return rows.map(MarketPricePoint.fromRow).toList();
   }
 
   /// The cached headline price for a card (`useCardPricesByIds` web-side),
   /// used when a card has no sale history for a series.
   Future<CardMarketPrice?> fetchCardMarketPrice(int cardId) async {
-    final rows = await _client.rpc(
-      'get_card_prices_by_ids',
-      params: {
-        'p_card_ids': [cardId],
-      },
-    );
-    final list = rows as List;
-    if (list.isEmpty) return null;
-    return CardMarketPrice.fromRow(list.first as Map<String, dynamic>);
+    final rows = await _pricing.quotes([cardId]);
+    if (rows.isEmpty) return null;
+    return CardMarketPrice.fromRow(rows.first);
   }
 
   /// Ports `usePackCardPrices` — every cached price in one expansion, keyed
@@ -597,13 +592,9 @@ class ExpansionsRepository {
   Future<Map<int, CardMarketPrice>> fetchPackCardPrices(
     String expansionCode,
   ) async {
-    final rows = await _client.rpc(
-      'get_pack_card_prices',
-      params: {'p_expansion_code': expansionCode},
-    );
-    if (rows is! List) return const {};
+    final rows = await _pricing.pack(expansionCode);
     return {
-      for (final row in rows.cast<Map<String, dynamic>>())
+      for (final row in rows)
         if ((row['card_id'] as num?)?.toInt() case final id?)
           id: CardMarketPrice.fromRow(row),
     };
@@ -656,25 +647,16 @@ class ExpansionsRepository {
     int offset = 0,
     int limit = 20,
   }) async {
-    final rows = await _client.rpc(
-      'get_card_sales',
-      params: {
-        'p_card_id': cardId,
-        'p_variant_key': variantKey,
-        'p_offset': offset,
-        'p_limit': limit,
-      },
+    final page = await _pricing.sales(
+      cardId,
+      variantKey: variantKey,
+      offset: offset,
+      limit: limit,
     );
-    final list = rows as List;
-    if (list.isEmpty) return CardSalesPage.empty;
+    if (page.rows.isEmpty) return CardSalesPage.empty;
     return CardSalesPage(
-      sales: list
-          .map((r) => CardSale.fromRow(r as Map<String, dynamic>))
-          .toList(),
-      total:
-          ((list.first as Map<String, dynamic>)['total_count'] as num?)
-              ?.toInt() ??
-          list.length,
+      sales: page.rows.map(CardSale.fromRow).toList(),
+      total: page.total,
     );
   }
 }

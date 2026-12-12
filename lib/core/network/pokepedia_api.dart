@@ -102,6 +102,26 @@ class PokepediaApi {
     Map<String, dynamic> body,
   ) => _retryingChallenge(() => _send('POST', path, body, anonymous: true));
 
+  /// JSON POST that uses the session when there is one and is anonymous when
+  /// there is not — for routes that serve signed-out visitors but give a
+  /// signed-in user their own quota (the pricing routes).
+  ///
+  /// A session the server will not accept is not a reason to refuse the read:
+  /// this falls back to anonymous, so prices keep loading while the rest of the
+  /// app deals with the sign-in. Sign-out stays the business of calls that need
+  /// the user, not of this one.
+  Future<Map<String, dynamic>> postOptionalAuth(
+    String path,
+    Map<String, dynamic> body,
+  ) async {
+    if (_auth.currentSession == null) return postAnonymous(path, body);
+    try {
+      return await post(path, body);
+    } on ApiAuthException {
+      return postAnonymous(path, body);
+    }
+  }
+
   /// The headers every request carries, apart from the body's content type.
   ///
   /// [bearer] and [cookie] are null on an anonymous request, and then neither
